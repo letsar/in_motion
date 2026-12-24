@@ -118,13 +118,12 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
 
   @override
   void _addInitial() {
-    for (final item in widget.items) {
-      final entry = _ListEntry<T>(widget.idOf(item), item);
-      _entries.add(entry);
+    if (widget.animateInitial) {
+      _onChange();
+    }
 
-      if (widget.animateInitial) {
-        _enter(entry);
-      }
+    for (final item in widget.items) {
+      _entries.add(_newEntry(item));
     }
 
     assert(_debugIdsAreUnique());
@@ -139,8 +138,19 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
   // out, which is when a lazy list builds its items.
   void _onChange() => _changedScene = _SceneCounter.current;
 
+  _ListEntry<T> _newEntry(T item) {
+    return _ListEntry<T>(
+      widget.idOf(item),
+      item,
+      addedScene: _SceneCounter.current,
+    );
+  }
+
   /// Called when [entry] is built in [context] while it was not before. An
   /// item that a change brings on screen comes in like one that is added.
+  ///
+  /// Only then does an item enter: most of those added to a long list are not
+  /// built, and need no controller.
   void _onBuilt(_ListEntry<T> entry, BuildContext context) {
     entry.isBuilt = true;
 
@@ -151,8 +161,9 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
     final position = context
         .findAncestorStateOfType<ScrollableState>()
         ?.position;
+    final isNew = entry.addedScene == _SceneCounter.current;
 
-    if (position == null || !position.isScrollingNotifier.value) {
+    if (isNew || position == null || !position.isScrollingNotifier.value) {
       _enter(entry);
     }
   }
@@ -170,8 +181,7 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
       var entry = known[id];
 
       if (entry == null) {
-        entry = _ListEntry<T>(id, item);
-        _enter(entry);
+        entry = _newEntry(item);
       } else {
         entry.item = item;
 
@@ -369,7 +379,7 @@ class _ListItemState<T> extends State<_ListItem<T>> {
     // Removed and added again under the same id while this one was built.
     if (!identical(widget.entry, oldWidget.entry)) {
       oldWidget.entry.isBuilt = false;
-      widget.entry.isBuilt = true;
+      widget.presence._onBuilt(widget.entry, context);
     }
   }
 
@@ -393,9 +403,12 @@ class _ListItemState<T> extends State<_ListItem<T>> {
 }
 
 class _ListEntry<T> {
-  _ListEntry(this.id, this.item);
+  _ListEntry(this.id, this.item, {required this.addedScene});
 
   final Object id;
+
+  /// The scene this item was added to the list in.
+  final int addedScene;
   T item;
   bool leaving = false;
 

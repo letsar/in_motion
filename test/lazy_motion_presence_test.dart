@@ -413,4 +413,67 @@ void main() {
     expect(motion.resize, MotionResize.reflow);
     expect(motion.borderRadius, BorderRadius.circular(8));
   });
+
+  group('in a long list', () {
+    final ids = [for (var id = 0; id < 10000; id++) id];
+
+    for (final animateInitial in [false, true]) {
+      testWidgets('only the items that are built run a transition, '
+          'from the start: $animateInitial', (tester) async {
+        if (!animateInitial) {
+          await tester.pumpWidget(_list([]));
+        }
+
+        await tester.pumpWidget(_list(ids, animateInitial: animateInitial));
+        // One for each item on screen or just past it.
+        expect(tester.binding.transientCallbackCount, inInclusiveRange(12, 20));
+        await tester.pump(_halfway);
+        expect(_opacityOf(tester, 0), moreOrLessEquals(0.5));
+        await tester.pumpAndSettle();
+        expect(tester.binding.transientCallbackCount, 0);
+      });
+    }
+
+    testWidgets(
+      'an item added out of sight is there at once when scrolled to',
+      (tester) async {
+        final controller = ScrollController();
+        addTearDown(controller.dispose);
+        await tester.pumpWidget(
+          _list(ids.sublist(0, 100), controller: controller),
+        );
+        await tester.pumpWidget(_list(ids, controller: controller));
+        controller.jumpTo(8000);
+        await tester.pump();
+        expect(_opacityOf(tester, 160), 1);
+      },
+    );
+  });
+
+  testWidgets('an item added on screen while the list scrolls fades in', (
+    tester,
+  ) async {
+    final ids = [for (var id = 0; id < 100; id++) id];
+    await tester.pumpWidget(_list(ids));
+    final gesture = await tester.startGesture(const Offset(400, 300));
+    await gesture.moveBy(const Offset(0, -30));
+    await tester.pump();
+    await tester.pumpWidget(_list([...ids]..insert(4, 1000)));
+    await tester.pump(_halfway);
+    expect(_opacityOf(tester, 1000), moreOrLessEquals(0.5));
+    await gesture.up();
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('an item removed and added back later fades in again', (
+    tester,
+  ) async {
+    await tester.pumpWidget(_list([1, 2]));
+    await tester.pumpWidget(_list([1]));
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(_list([1, 2]));
+    await tester.pump(_halfway);
+    expect(_opacityOf(tester, 2), moreOrLessEquals(0.5));
+    await tester.pumpAndSettle();
+  });
 }
