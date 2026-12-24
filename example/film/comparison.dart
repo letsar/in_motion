@@ -1,8 +1,10 @@
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'palette.dart';
+
 /// The size of the picture, in logical pixels.
-const Size comparisonSize = Size(800, 466);
+const Size comparisonSize = Size(800, 494);
 
 /// What both sides show at a given time.
 typedef Arrangement = ({List<int> ids, int columns, int? large});
@@ -20,7 +22,7 @@ class Comparison extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       theme: ThemeData.dark(),
       home: Material(
-        color: const Color(0xFF0E1020),
+        color: Palette.night,
         child: Padding(
           padding: const EdgeInsets.all(20),
           child: ValueListenableBuilder(
@@ -56,7 +58,7 @@ class _Side extends StatelessWidget {
         Text(
           isMoving ? 'With in_motion' : 'Without',
           style: TextStyle(
-            color: isMoving ? const Color(0xFF7EE0C6) : Colors.white54,
+            color: isMoving ? Palette.yellow : Colors.white54,
             fontSize: 20,
             fontWeight: FontWeight.w900,
           ),
@@ -65,7 +67,13 @@ class _Side extends StatelessWidget {
         _Code(isMoving: isMoving),
         const SizedBox(height: 16),
         Expanded(
-          child: _Tiles(arrangement: arrangement, isMoving: isMoving),
+          child: DecoratedBox(
+            decoration: Palette.board,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: _Tiles(arrangement: arrangement, isMoving: isMoving),
+            ),
+          ),
         ),
       ],
     );
@@ -76,8 +84,8 @@ class _Code extends StatelessWidget {
   const _Code({required this.isMoving});
 
   static const _added = TextStyle(
-    color: Color(0xFF7EE0C6),
-    backgroundColor: Color(0x3326A17B),
+    color: Palette.yellow,
+    backgroundColor: Color(0x33E9C46A),
   );
 
   final bool isMoving;
@@ -168,7 +176,10 @@ class _Tiles extends StatelessWidget {
 class _Tile extends StatelessWidget {
   const _Tile({super.key, required this.id, required this.width});
 
-  static const List<double> _hues = [348, 18, 36, 140, 176, 205, 232, 280];
+  static const _colors = [
+    ...[Palette.teal, Palette.orange, Palette.blue, Palette.red],
+    ...[Palette.yellow, Palette.red, Palette.teal, Palette.orange],
+  ];
 
   final int id;
   final double width;
@@ -181,12 +192,16 @@ class _Tile extends StatelessWidget {
       height: 66,
       alignment: Alignment.center,
       decoration: BoxDecoration(
-        color: HSLColor.fromAHSL(1, _hues[id], 0.75, 0.54).toColor(),
-        borderRadius: BorderRadius.circular(14),
+        color: _colors[id],
+        borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         '${id + 1}',
-        style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 24,
+          fontWeight: FontWeight.w900,
+        ),
       ),
     );
   }

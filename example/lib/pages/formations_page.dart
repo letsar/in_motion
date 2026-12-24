@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 import '../widgets/slow_motion.dart';
 
@@ -181,7 +182,7 @@ class _FormationsPageState extends State<FormationsPage> {
         ),
       ],
       body: ColoredBox(
-        color: const Color(0xFF0E1020),
+        color: const Color(0xFF16272F),
         child: SafeArea(
           top: false,
           child: Column(
@@ -255,7 +256,7 @@ class _Dots extends StatelessWidget {
                     duration: Duration(milliseconds: 500 + id * 7 % 11 * 50),
                     bounce: 0.2,
                   ),
-                  child: _Dot(hue: 360 * id / count),
+                  child: _Dot(progress: id / count),
                 ),
               ),
           ],
@@ -266,21 +267,32 @@ class _Dots extends StatelessWidget {
 }
 
 class _Dot extends StatelessWidget {
-  const _Dot({required this.hue});
+  const _Dot({required this.progress});
 
-  final double hue;
+  /// There and back: the last dot has nearly the colour of the first one.
+  static const _colors = [
+    ...[Color(0xFF2A9D8F), Color(0xFFE9C46A), Color(0xFFF4A261)],
+    ...[Color(0xFFE76F51), Color(0xFFF4A261), Color(0xFFE9C46A)],
+  ];
+
+  /// The place of the dot among all of them, from 0 to 1.
+  final double progress;
 
   @override
   Widget build(BuildContext context) {
+    final position = progress * _colors.length;
+    final index = position.floor();
+    final color = _colors[index % _colors.length].mix(
+      _colors[(index + 1) % _colors.length],
+      position - index,
+    );
+
     return DecoratedBox(
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
           center: const Alignment(-0.4, -0.4),
-          colors: [
-            HSLColor.fromAHSL(1, hue, 0.95, 0.8).toColor(),
-            HSLColor.fromAHSL(1, hue, 0.85, 0.52).toColor(),
-          ],
+          colors: [color.mix(Colors.white, 0.45), color],
         ),
       ),
     );

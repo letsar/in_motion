@@ -1,15 +1,10 @@
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'palette.dart';
+
 /// The size of the banner, in logical pixels.
 const Size bannerSize = Size(1200, 420);
-
-const _white = Color(0xFFF7F3EA);
-const _teal = Color(0xFF2A9D8F);
-const _orange = Color(0xFFF4A261);
-const _red = Color(0xFFE76F51);
-const _yellow = Color(0xFFE9C46A);
-const _blue = Color(0xFF264653);
 
 /// Where a tile is, in cells of the board.
 typedef Cells = ({int column, int row, int columns, int rows});
@@ -66,7 +61,7 @@ class PackageBanner extends StatelessWidget {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       home: Material(
-        color: const Color(0xFF16272F),
+        color: Palette.night,
         child: Padding(
           padding: const EdgeInsets.fromLTRB(56, 36, 48, 36),
           child: Row(
@@ -74,10 +69,7 @@ class PackageBanner extends StatelessWidget {
               const SizedBox(width: 464, child: _Title()),
               Expanded(
                 child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: _white,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  decoration: Palette.board,
                   child: Padding(
                     padding: const EdgeInsets.all(20),
                     child: ValueListenableBuilder(
@@ -117,7 +109,7 @@ class _Title extends StatelessWidget {
           width: 56,
           height: 6,
           margin: const EdgeInsets.only(top: 16, bottom: 18),
-          color: _yellow,
+          color: Palette.yellow,
         ),
         const Padding(
           padding: EdgeInsets.only(right: 40),
@@ -177,14 +169,14 @@ class _Tile extends StatelessWidget {
   const _Tile({required this.id});
 
   static const _looks = [
-    (_teal, Icons.music_note),
-    (_orange, Icons.photo_camera),
-    (_blue, Icons.flight),
-    (_red, Icons.favorite),
-    (_yellow, Icons.palette),
-    (_red, Icons.coffee),
-    (_teal, Icons.sailing),
-    (_orange, Icons.forest),
+    (Palette.teal, Icons.music_note),
+    (Palette.orange, Icons.photo_camera),
+    (Palette.blue, Icons.flight),
+    (Palette.red, Icons.favorite),
+    (Palette.yellow, Icons.palette),
+    (Palette.red, Icons.coffee),
+    (Palette.teal, Icons.sailing),
+    (Palette.orange, Icons.forest),
   ];
 
   final int id;
