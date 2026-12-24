@@ -447,9 +447,7 @@ class _LeavingExtent extends SingleChildRenderObjectWidget {
 }
 
 class _RenderLeavingExtent extends RenderShiftedBox {
-  _RenderLeavingExtent({required bool leaving})
-    : _leaving = leaving,
-      super(null);
+  _RenderLeavingExtent({required this._leaving}) : super(null);
 
   bool _leaving;
   set leaving(bool value) {

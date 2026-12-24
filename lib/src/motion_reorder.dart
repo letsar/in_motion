@@ -1332,7 +1332,7 @@ class _HandleSemantics extends SingleChildRenderObjectWidget {
 }
 
 class _RenderHandleSemantics extends RenderProxyBox {
-  _RenderHandleSemantics({required bool enabled}) : _enabled = enabled;
+  _RenderHandleSemantics({required this._enabled});
 
   bool _enabled;
   set enabled(bool value) {

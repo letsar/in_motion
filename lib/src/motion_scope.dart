@@ -182,9 +182,7 @@ class _ImplicitMotionScope {
 @visibleForTesting
 class RenderMotionScope extends RenderProxyBox {
   /// Creates the render object of a [MotionScope].
-  RenderMotionScope._({bool isImplicit = false})
-    : _isImplicit = isImplicit,
-      super(null);
+  RenderMotionScope._({this._isImplicit = false}) : super(null);
 
   /// Whether this is the scope of the motions that have none above them:
   /// they are not below it, and measure where they are from the root.
