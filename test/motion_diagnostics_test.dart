@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
+
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
   curve: Curves.linear,
@@ -28,7 +30,7 @@ Object? _property(WidgetTester tester, Finder finder, String name) {
 
   visit(tester.renderObject(finder));
 
-  return motion!
+  return found(motion)
       .toDiagnosticsNode()
       .getProperties()
       .firstWhere((property) => property.name == name)

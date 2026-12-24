@@ -45,10 +45,9 @@ class _CardsPageState extends State<CardsPage> {
   final math.Random _random = math.Random(4);
 
   /// The motion and the content of each card, which it keeps wherever it goes.
-  final Map<_Card, ({GlobalKey motion, GlobalKey face})> _keys = {
-    for (final card in _Card.deck)
-      card: (motion: GlobalKey(), face: GlobalKey()),
-  };
+  final List<({GlobalKey motion, GlobalKey face})> _keys = [
+    for (final _ in _Card.deck) (motion: GlobalKey(), face: GlobalKey()),
+  ];
 
   late List<_Card> _deck = _Card.deck..shuffle(_random);
   List<_Card> _hand = [];
@@ -149,7 +148,7 @@ class _CardsPageState extends State<CardsPage> {
                                   padding: EdgeInsets.only(bottom: index * 0.4),
                                   child: _MovingCard(
                                     card: card,
-                                    keys: _keys[card]!,
+                                    keys: _keys[card.id],
                                     faceUp: false,
                                   ),
                                 ),
@@ -169,7 +168,7 @@ class _CardsPageState extends State<CardsPage> {
                                   _MovingCard(
                                     key: ValueKey(card.id),
                                     card: card,
-                                    keys: _keys[card]!,
+                                    keys: _keys[card.id],
                                     turns: card.tilt,
                                     // Only the top one can be taken back.
                                     draggable: card == _table.last,
@@ -208,7 +207,7 @@ class _CardsPageState extends State<CardsPage> {
                       _MovingCard(
                         key: ValueKey(card.id),
                         card: card,
-                        keys: _keys[card]!,
+                        keys: _keys[card.id],
                         turns: _Hand.turnsAt(index, _hand.length),
                         draggable: true,
                         onTap: () => _play(card),

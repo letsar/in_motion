@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _duration = Duration(milliseconds: 400);
@@ -241,11 +242,10 @@ void main() {
           for (var elapsed = 0; elapsed <= 400; elapsed += 40) {
             await tester.pump(const Duration(milliseconds: 40));
             expect(tester.takeException(), isNull);
-            final area = await redArea(tester, boundary);
-            expect(area, isNotNull, reason: 'after $elapsed ms');
+            final area = found(await redArea(tester, boundary));
             // Always on its way, without a jump back.
             expect(
-              goesDown ? area!.top - last.top : last.top - area!.top,
+              goesDown ? area.top - last.top : last.top - area.top,
               greaterThan(-2),
               reason: 'after $elapsed ms',
             );

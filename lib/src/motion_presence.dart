@@ -226,18 +226,24 @@ class _MotionPresenceState extends State<MotionPresence>
     final keys = <Key>{};
 
     for (final child in widget.children) {
-      final key = child.key;
+      final key = _keyOf(child);
       assert(
-        key != null,
-        'Every child of a MotionPresence needs a key: $child',
-      );
-      assert(
-        keys.add(key!),
+        keys.add(key),
         'Two children of a MotionPresence share the key $key.',
       );
     }
 
     return true;
+  }
+
+  static Key _keyOf(Widget child) {
+    final key = child.key;
+
+    if (key == null) {
+      throw FlutterError('Every child of a MotionPresence needs a key: $child');
+    }
+
+    return key;
   }
 
   _PresenceEntry _enter(Widget child, {required bool animate}) {
@@ -253,7 +259,7 @@ class _MotionPresenceState extends State<MotionPresence>
     }
 
     return _PresenceEntry(
-      key: child.key!,
+      key: _keyOf(child),
       widget: child,
       controller: controller,
       animation: CurvedAnimation(
@@ -340,22 +346,23 @@ class _MotionPresenceState extends State<MotionPresence>
             _PresenceChild(entry, transitionBuilder: widget.transitionBuilder),
         ]),
         for (final entry in _leaving)
-          Positioned.fromRect(
-            key: ObjectKey(entry),
-            rect: entry.leavingRect!,
-            child: IgnorePointer(
-              child: ExcludeSemantics(
-                child: _StayPut(
-                  stackPositionWhenLeft: entry.stackPositionWhenLeft,
-                  stackPosition: _stackPosition,
-                  child: _PresenceChild(
-                    entry,
-                    transitionBuilder: widget.transitionBuilder,
+          if (entry.leavingRect case final rect?)
+            Positioned.fromRect(
+              key: ObjectKey(entry),
+              rect: rect,
+              child: IgnorePointer(
+                child: ExcludeSemantics(
+                  child: _StayPut(
+                    stackPositionWhenLeft: entry.stackPositionWhenLeft,
+                    stackPosition: _stackPosition,
+                    child: _PresenceChild(
+                      entry,
+                      transitionBuilder: widget.transitionBuilder,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
         // A list does not paint a child without any extent, which this one is
         // once its only child leaves.
         if (_leaving.isNotEmpty) const SizedBox.square(dimension: _leastExtent),

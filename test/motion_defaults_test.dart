@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart' show MaterialApp;
 
+import 'support/found.dart';
+
 const MotionSpec _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 300),
   curve: Curves.linear,
@@ -77,7 +79,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(navigatorKey: navigator, home: _square()),
     );
-    navigator.currentState!.push(
+    navigator.state.push(
       PageRouteBuilder<void>(
         pageBuilder: (context, animation, secondaryAnimation) {
           return MotionDefaults(

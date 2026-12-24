@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
+
 const _frame = Duration(milliseconds: 16);
 const _white = Color(0xFFFFFFFF);
 const _blue = Color(0xFF0000FF);
@@ -165,7 +167,7 @@ Future<void> _drag(
   Offset to,
 ) async {
   for (var step = 1; step <= 20; step++) {
-    await gesture.moveTo(Offset.lerp(from, to, step / 20)!);
+    await gesture.moveTo(from + (to - from) * (step / 20));
     await tester.pump(_frame);
   }
 }
@@ -531,7 +533,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     final node = tester.getSemantics(find.text('item 0'));
-    node.owner!.performAction(
+    found(node.owner).performAction(
       node.id,
       SemanticsAction.customAction,
       CustomSemanticsAction.getIdentifier(

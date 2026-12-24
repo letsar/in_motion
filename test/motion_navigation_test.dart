@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _linear = MotionSpec.curve(
@@ -50,7 +51,7 @@ Widget _app({
     child: MaterialApp(
       navigatorKey: navigator,
       builder: (context, child) => MotionScope(
-        child: MotionDefaults(spec: _spec, child: child!),
+        child: MotionDefaults(spec: _spec, child: found(child)),
       ),
       home: home,
     ),
@@ -87,7 +88,7 @@ void main() {
           ),
         );
 
-        navigator.currentState!.pushReplacement(_page(Alignment.bottomRight));
+        navigator.state.pushReplacement(_page(Alignment.bottomRight));
         await _toHalfway(tester);
 
         expect(
@@ -98,7 +99,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(await redArea(tester, boundary), _restingAt(_bottomRight));
-        expect(navigator.currentState!.canPop(), isFalse);
+        expect(navigator.state.canPop(), isFalse);
       });
 
       testWidgets('an element flies back over the routes popped at once', (
@@ -113,14 +114,14 @@ void main() {
             home: _at(Alignment.topLeft),
           ),
         );
-        navigator.currentState!.push(_page(Alignment.bottomRight));
+        navigator.state.push(_page(Alignment.bottomRight));
         await tester.pumpAndSettle();
-        navigator.currentState!.push(_page(Alignment.center));
+        navigator.state.push(_page(Alignment.center));
         await tester.pumpAndSettle();
 
         expect(await redArea(tester, boundary), _restingAt(_center));
 
-        navigator.currentState!.popUntil((route) => route.isFirst);
+        navigator.state.popUntil((route) => route.isFirst);
         await _toHalfway(tester);
 
         expect(await redArea(tester, boundary), isBetween(_center, _topLeft));
@@ -152,7 +153,7 @@ void main() {
 
           await tester.pumpWidget(_app(boundary: boundary, home: navigator));
 
-          nested.currentState!.push(_page(Alignment.bottomRight));
+          nested.state.push(_page(Alignment.bottomRight));
           await _toHalfway(tester);
 
           expect(
@@ -164,7 +165,7 @@ void main() {
 
           expect(await redArea(tester, boundary), _restingAt(_bottomRight));
 
-          nested.currentState!.pop();
+          nested.state.pop();
           await _toHalfway(tester);
 
           expect(
@@ -248,7 +249,7 @@ void main() {
             home: const SizedBox(),
           ),
         );
-        navigator.currentState!.push(
+        navigator.state.push(
           PageRouteBuilder<void>(
             transitionDuration: const Duration(milliseconds: 200),
             reverseTransitionDuration: const Duration(milliseconds: 200),
@@ -286,7 +287,7 @@ void main() {
         );
 
         // ...when the page goes away: the element fades with it.
-        navigator.currentState!.pop();
+        navigator.state.pop();
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 120));
 
@@ -309,7 +310,7 @@ void main() {
         );
 
         showDialog<void>(
-          context: navigator.currentContext!,
+          context: found(navigator.currentContext),
           barrierColor: const Color(0x00000000),
           builder: (context) => Center(child: _holder()),
         );
@@ -321,7 +322,7 @@ void main() {
 
         expect(await redArea(tester, boundary), _restingAt(_center));
 
-        navigator.currentState!.pop();
+        navigator.state.pop();
         await _toHalfway(tester, _earlyInDialog);
 
         expect(await redArea(tester, boundary), isBetween(_center, _topLeft));
@@ -346,7 +347,7 @@ void main() {
         );
 
         showModalBottomSheet<void>(
-          context: navigator.currentContext!,
+          context: found(navigator.currentContext),
           barrierColor: const Color(0x00000000),
           builder: (context) {
             return SizedBox(
@@ -360,7 +361,7 @@ void main() {
 
         expect(await redArea(tester, boundary), _restingAt(sheetPlace));
 
-        navigator.currentState!.pop();
+        navigator.state.pop();
         await tester.pumpAndSettle();
 
         expect(await redArea(tester, boundary), _restingAt(_topLeft));

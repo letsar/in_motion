@@ -153,11 +153,16 @@ class _MotionDismissHandleState extends State<MotionDismissHandle> {
     }
 
     final motion = _motion;
-    final route = _route!;
-    final navigator = route.navigator!;
+    final route = _route;
+    final navigator = route?.navigator;
+
+    if (motion == null || route == null || navigator == null) {
+      return;
+    }
+
     final height = (navigator.context.findRenderObject() as RenderBox?)?.size;
 
-    if (motion == null || height == null || !motion._startPull(pointer)) {
+    if (height == null || !motion._startPull(pointer)) {
       return;
     }
 

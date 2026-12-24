@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -117,7 +118,7 @@ void main() {
     final navigator = await _open(tester, boundary, travels: true);
     await tester.pumpAndSettle();
     final gesture = await _swipe(tester, 500);
-    final dragged = (await redArea(tester, boundary))!;
+    final dragged = found(await redArea(tester, boundary));
 
     expect(dragged, isBetween(_bottomRight, _topLeft));
 
@@ -127,7 +128,7 @@ void main() {
     // It never jumps nor turns back.
     for (var frame = 0; frame < 60; frame++) {
       await tester.pump(_frame);
-      final left = (await redArea(tester, boundary))!.left;
+      final left = found(await redArea(tester, boundary)).left;
 
       expect(left, lessThanOrEqualTo(last + 1));
       expect(last - left, lessThan(80));
@@ -217,8 +218,8 @@ void main() {
       for (var step = 0; step < 8; step++) {
         await gesture.moveBy(const Offset(50, 0));
         await tester.pump(_frame);
-        final area = (await redArea(tester, boundary))!;
-        final mark = (await colorArea(tester, boundary, green))!;
+        final area = found(await redArea(tester, boundary));
+        final mark = found(await colorArea(tester, boundary, green));
         final along = 1 - area.left / 500;
 
         expect(

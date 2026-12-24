@@ -1,9 +1,10 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
+
+import 'support/found.dart';
 
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
@@ -335,16 +336,15 @@ void main() {
       await tester.pumpWidget(build(inFirst: true));
 
       final pixel = await tester.runAsync(() async {
-        final render = boundary.currentContext!.findRenderObject()!;
-        final image = await (render as RenderRepaintBoundary).toImage();
-        final bytes = await image.toByteData(
-          format: ui.ImageByteFormat.rawRgba,
+        final image = await boundaryOf(boundary).toImage();
+        final bytes = found(
+          await image.toByteData(format: ui.ImageByteFormat.rawRgba),
         );
         final index = (25 * image.width + 150) * 4;
         image.dispose();
 
         return Color.fromARGB(
-          bytes!.getUint8(index + 3),
+          bytes.getUint8(index + 3),
           bytes.getUint8(index),
           bytes.getUint8(index + 1),
           bytes.getUint8(index + 2),

@@ -389,20 +389,24 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
     bool expected = false,
     Size? startSize,
   }) {
-    final current = _flight;
-    final same =
-        identical(builder, _shuttleBuilder) &&
-        (flight == null) == (current == null) &&
-        (flight == null ||
-            (current!.direction == flight.direction &&
-                identical(current.fromContext, flight.fromContext) &&
-                identical(current.toContext, flight.toContext)));
-
-    if (same && expected == _expected && startSize == _expectedStartSize) {
+    if (identical(builder, _shuttleBuilder) &&
+        _isSameFlight(flight, _flight) &&
+        expected == _expected &&
+        startSize == _expectedStartSize) {
       return;
     }
 
     setState(() => _applyShuttle(builder, flight, expected, startSize));
+  }
+
+  static bool _isSameFlight(MotionFlight? one, MotionFlight? other) {
+    if (one == null || other == null) {
+      return one == null && other == null;
+    }
+
+    return one.direction == other.direction &&
+        identical(one.fromContext, other.fromContext) &&
+        identical(one.toContext, other.toContext);
   }
 
   void _applyShuttle(

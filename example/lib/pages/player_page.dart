@@ -1,6 +1,7 @@
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 
 typedef _Track = ({String title, String artist, int color});
@@ -218,10 +219,7 @@ class _FullPlayer extends StatelessWidget {
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
-                  colors: [
-                    Color.lerp(color, Colors.black, 0.35)!,
-                    Colors.black,
-                  ],
+                  colors: [color.mix(Colors.black, 0.35), Colors.black],
                 ),
               ),
               child: SafeArea(
@@ -361,7 +359,7 @@ class _CoverPainter extends CustomPainter {
           ..shader = LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [base, Color.lerp(other, Colors.black, 0.3)!],
+            colors: [base, other.mix(Colors.black, 0.3)],
           ).createShader(area),
       );
 

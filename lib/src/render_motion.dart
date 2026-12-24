@@ -154,8 +154,10 @@ class RenderMotion extends RenderProxyBox {
 
   @override
   void detach() {
-    if (identical(_link?.motion, this)) {
-      _link!.motion = null;
+    final link = _link;
+
+    if (link != null && identical(link.motion, this)) {
+      link.motion = null;
     }
 
     _scopeSearched = false;
@@ -205,11 +207,11 @@ class RenderMotion extends RenderProxyBox {
   /// one it had when that shuttle was built.
   void _prepareReturn() {
     final below = _group?.holderBefore(this);
+    final shuttle = below?._shuttle;
 
-    if (below != null && below._shuttle != null) {
-      below
-        .._updateShuttleFrame()
-        .._shuttle!.markNeedsLayout();
+    if (below != null && shuttle != null) {
+      below._updateShuttleFrame();
+      shuttle.markNeedsLayout();
     }
   }
 
@@ -235,20 +237,20 @@ class RenderMotion extends RenderProxyBox {
   /// shuttle in the very scene it does.
   void _keepSourceReady() {
     final source = _liveSource;
+    final shuttle = source?._shuttle;
     final group = _group;
 
     if (source == null ||
         group == null ||
-        source._shuttle == null ||
+        shuttle == null ||
         source._shownAs is _Flight ||
         !identical(group.shown, this)) {
       return;
     }
 
-    source
-      .._updateShuttleFrame()
-      .._shuttle!.markNeedsLayout()
-      .._onFlightProgress?.call(group.blend);
+    source._updateShuttleFrame();
+    shuttle.markNeedsLayout();
+    source._onFlightProgress?.call(group.blend);
   }
 
   /// Has the shuttle laid out again at the size of the frame once the scene
@@ -323,14 +325,14 @@ class RenderMotion extends RenderProxyBox {
 
   /// Puts the child in the hand of a pointer at [pointer], in global
   /// coordinates: it stays under it, above the content of the scope, wherever
-  /// layout puts this motion meanwhile. Returns false when there is nothing
+  /// layout puts this motion meanwhile. Returns null when there is nothing
   /// to hold: another motion shows the element.
-  bool _hold(Offset pointer) {
+  _Held? _hold(Offset pointer) {
     if (!attached || !hasSize || _shownAs is _Hidden) {
-      return false;
+      return null;
     }
 
-    _held = (
+    final held = _held = (
       pointer: pointer,
       grip: globalToLocal(pointer) - _pose.translation,
       size: size,
@@ -344,7 +346,7 @@ class RenderMotion extends RenderProxyBox {
     _endReflow();
     SchedulerBinding.instance.scheduleFrame();
 
-    return true;
+    return held;
   }
 
   /// The size the child is shown at when it comes from the hand of the pointer
@@ -379,7 +381,7 @@ class RenderMotion extends RenderProxyBox {
   /// Has the child pulled down by a finger at [pointer]. Returns false when
   /// there is nothing to pull.
   bool _startPull(Offset pointer) {
-    _pullsRoute = _hold(pointer);
+    _pullsRoute = _hold(pointer) != null;
     _thrown = null;
 
     return _pullsRoute;
@@ -421,8 +423,7 @@ class RenderMotion extends RenderProxyBox {
       return;
     }
 
-    _held = (pointer: pointer, grip: held.grip, size: held.size);
-    _stayInHand();
+    _stayInHand(_held = (pointer: pointer, grip: held.grip, size: held.size));
     SchedulerBinding.instance.scheduleFrame();
   }
 
@@ -453,8 +454,8 @@ class RenderMotion extends RenderProxyBox {
 
   /// Keeps the same point of the child under the pointer, even while the child
   /// changes size, a tile that becomes a row say.
-  void _stayInHand() {
-    final (:pointer, :grip, size: heldSize) = _held!;
+  void _stayInHand(_Held held) {
+    final (:pointer, :grip, size: heldSize) = held;
     final shown = _shownSize(size);
     _pose.translation =
         globalToLocal(pointer) -
@@ -629,8 +630,10 @@ class RenderMotion extends RenderProxyBox {
 
   /// Lays the child out at the size the pose has just reached.
   void _onTick() {
-    if (_held != null && attached && hasSize) {
-      _stayInHand();
+    final held = _held;
+
+    if (held != null && attached && hasSize) {
+      _stayInHand(held);
     }
 
     // Only an element of a tag flies, with a shuttle.
@@ -714,7 +717,9 @@ class RenderMotion extends RenderProxyBox {
       _held = null;
     }
 
-    if (_held != null) {
+    final held = _held;
+
+    if (held != null) {
       final before = _heldSizeBefore;
       _heldSizeBefore = null;
 
@@ -729,7 +734,7 @@ class RenderMotion extends RenderProxyBox {
         _driver.run(_spec);
       }
 
-      _stayInHand();
+      _stayInHand(held);
     } else if (!tookOver &&
         !_followsRoute &&
         change != null &&
@@ -1014,7 +1019,13 @@ class RenderMotion extends RenderProxyBox {
     }
 
     for (final motion in leaving) {
-      final layer = motion.layer! as _MotionLayer;
+      final layer = motion.layer;
+
+      // Never painted: there is no picture of it to show.
+      if (layer is! _MotionLayer) {
+        continue;
+      }
+
       final frame = motion._frameAt(Offset.zero);
       final clip = motion._clipOf(frame);
       final place = Matrix4.translationValues(origin.dx, origin.dy, 0)
@@ -1447,17 +1458,21 @@ class RenderMotion extends RenderProxyBox {
     _Flight flight,
     VoidCallback move,
   ) {
+    if (animation == null) {
+      return;
+    }
+
     final pacing = flight.pacing;
 
     void listener() {
       if (!identical(_shownAs, flight) || !identical(flight.pacing, pacing)) {
-        animation!.removeListener(listener);
+        animation.removeListener(listener);
       } else if (attached && hasSize) {
         move();
       }
     }
 
-    animation?.addListener(listener);
+    animation.addListener(listener);
   }
 
   /// Calls [_onRest] once the scene is built: it can change the tree.
@@ -1836,7 +1851,7 @@ class RenderMotion extends RenderProxyBox {
       return _borderRadius;
     }
 
-    return BorderRadius.lerp(_borderRadius, shown.fromRadius, blend)!;
+    return _borderRadius * (1 - blend) + shown.fromRadius * blend;
   }
 
   /// The frame the child is shown through, for a child whose layout box

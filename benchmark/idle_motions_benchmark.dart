@@ -180,7 +180,7 @@ void main() {
       // Taken in turns, for none to pay for the compilation of the others. The
       // first rounds are left out.
       for (var round = 0; round < _rounds; round++) {
-        for (final wrapper in _Wrapper.values) {
+        for (final MapEntry(key: wrapper, value: rounds) in times.entries) {
           final time = await _microsecondsPerFrame(
             tester,
             wrapper: wrapper,
@@ -188,7 +188,7 @@ void main() {
           );
 
           if (round >= 2) {
-            times[wrapper]!.add(time);
+            rounds.add(time);
           }
         }
       }

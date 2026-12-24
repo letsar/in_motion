@@ -203,15 +203,17 @@ class _MotionOverlayLayer extends ContainerLayer {
       toHere[index].applyTransform(toHere[index - 1], fromShared);
     }
 
-    var transform = Matrix4.tryInvert(fromShared);
-    var pushed = 0;
+    final toShared = Matrix4.tryInvert(fromShared);
 
-    if (transform == null) {
+    if (toShared == null) {
       return;
     }
 
+    var transform = toShared;
+    var pushed = 0;
+
     void pushTransform() {
-      builder.pushTransform(transform!.storage);
+      builder.pushTransform(transform.storage);
       transform = Matrix4.identity();
       pushed++;
     }
@@ -238,7 +240,7 @@ class _MotionOverlayLayer extends ContainerLayer {
         default:
       }
 
-      above.applyTransform(path[index - 1], transform!);
+      above.applyTransform(path[index - 1], transform);
     }
 
     pushTransform();

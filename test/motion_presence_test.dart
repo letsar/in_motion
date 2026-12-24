@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
+
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
   curve: Curves.linear,
@@ -202,7 +204,7 @@ void main() {
 
         // A list does not paint a child without any extent.
         expect(
-          tester.renderObject(_box('banner')).debugLayer!.attached,
+          found(tester.renderObject(_box('banner')).debugLayer).attached,
           isTrue,
         );
         expect(tester.getCenter(_box(1)).dy, 75);

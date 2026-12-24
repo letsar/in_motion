@@ -50,6 +50,8 @@ void main() {
     );
     TestGesture? touch;
 
+    FilmSceneState sceneState() => found(scene.currentState, 'the scene');
+
     void show({Offset? position, bool? isDown, bool? isVisible}) {
       finger.value = (
         position: position ?? finger.value.position,
@@ -67,11 +69,7 @@ void main() {
       final frames = milliseconds * film.fps ~/ 1000;
 
       for (var frame = 1; frame <= frames; frame++) {
-        final position = Offset.lerp(
-          from,
-          to,
-          curve.transform(frame / frames),
-        )!;
+        final position = from + (to - from) * curve.transform(frame / frames);
         show(position: position, isVisible: true);
         await touch?.moveTo(position);
         await film.frame();
@@ -86,7 +84,7 @@ void main() {
 
     Future<void> release() async {
       show(isDown: false);
-      await touch!.up();
+      await found(touch, 'the finger').up();
       touch = null;
     }
 
@@ -100,9 +98,9 @@ void main() {
 
     // Shuffled twice, the second time before the first one is over.
     caption.value = 'It moves when layout does';
-    scene.currentState!.arrange([4, 0, 7, 2, 8, 5, 1, 3, 6]);
+    sceneState().arrange([4, 0, 7, 2, 8, 5, 1, 3, 6]);
     await film.run(420);
-    scene.currentState!.arrange([8, 3, 1, 6, 0, 4, 7, 5, 2]);
+    sceneState().arrange([8, 3, 1, 6, 0, 4, 7, 5, 2]);
     await film.run(1300);
 
     caption.value = 'Any layout';
@@ -143,11 +141,11 @@ void main() {
     caption.value = 'Send it flying';
     stage.value = FilmStage.shop;
     await film.run(750);
-    await moveTo(centerOf(scene.currentState!.order[2]), 450);
+    await moveTo(centerOf(sceneState().order[2]), 450);
 
     // As fast as a finger goes: the first ones are still on their way.
     for (final index in [2, 0, 3]) {
-      final target = scene.currentState!.order[index];
+      final target = sceneState().order[index];
       final place = Offset(
         66 + index % 3 * 120 + 54,
         30 + index ~/ 3 * 120 + 54,
@@ -164,7 +162,7 @@ void main() {
     await film.run(1100);
 
     // Every card is a letter.
-    scene.currentState!.emptyBag();
+    sceneState().emptyBag();
     stage.value = FilmStage.logo;
     caption.value = 'Widgets in motion for Flutter';
     await film.run(3600);

@@ -1,10 +1,11 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
+
+import 'support/found.dart';
 
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
@@ -78,16 +79,17 @@ final GlobalKey _boundary = GlobalKey();
 
 Future<_Screen> _capture(WidgetTester tester) async {
   final screen = await tester.runAsync(() async {
-    final render = _boundary.currentContext!.findRenderObject()!;
-    final image = await (render as RenderRepaintBoundary).toImage();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
-    final screen = _Screen(bytes!, image.width, image.height);
+    final image = await boundaryOf(_boundary).toImage();
+    final bytes = found(
+      await image.toByteData(format: ui.ImageByteFormat.rawRgba),
+    );
+    final screen = _Screen(bytes, image.width, image.height);
     image.dispose();
 
     return screen;
   });
 
-  return screen!;
+  return found(screen);
 }
 
 Widget _app(Widget child) {
@@ -341,21 +343,21 @@ void main() {
     final boundary = GlobalKey();
 
     Future<Color> colorAt(Offset point) async {
-      final data = await tester.runAsync(() async {
-        final render =
-            boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await render.toImage();
-        final data = await image.toByteData();
-        image.dispose();
+      final data = found(
+        await tester.runAsync(() async {
+          final render = boundaryOf(boundary);
+          final image = await render.toImage();
+          final data = await image.toByteData();
+          image.dispose();
 
-        return data;
-      });
+          return data;
+        }),
+      );
       final index = (point.dy.toInt() * 800 + point.dx.toInt()) * 4;
 
       return Color.fromARGB(
         255,
-        data!.getUint8(index),
+        data.getUint8(index),
         data.getUint8(index + 1),
         data.getUint8(index + 2),
       );

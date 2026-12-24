@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 import '../widgets/scenery.dart';
 
@@ -675,9 +676,7 @@ class _RingPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.bottomLeft,
           end: Alignment.topRight,
-          colors: [
-            for (final color in colors) Color.lerp(color, seenColor, faded)!,
-          ],
+          colors: [for (final color in colors) color.mix(seenColor, faded)],
         ).createShader(ring),
     );
   }
@@ -909,9 +908,9 @@ class _CubeFace extends StatelessWidget {
     return AnimatedBuilder(
       animation: pages,
       builder: (context, child) {
-        final page = pages.position.hasContentDimensions
-            ? pages.page!
-            : pages.initialPage.toDouble();
+        // It has no page before it is first laid out.
+        final shown = pages.position.hasContentDimensions ? pages.page : null;
+        final page = shown ?? pages.initialPage.toDouble();
         final turn = (index - page).clamp(-1.0, 1.0);
 
         return Transform(

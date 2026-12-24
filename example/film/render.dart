@@ -6,10 +6,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+/// [value], which the film cannot go on without: fails when there is none.
+T found<T extends Object>(T? value, String what) {
+  if (value == null) {
+    fail('Missing: $what');
+  }
+
+  return value;
+}
+
 /// Loads the fonts of Flutter: tests have none of them.
 Future<void> loadFonts() async {
-  final fonts = Uri.directory(Platform.environment['FLUTTER_ROOT']!)
-      .resolve('bin/cache/artifacts/material_fonts/');
+  final fonts = Uri.directory(
+    found(Platform.environment['FLUTTER_ROOT'], 'FLUTTER_ROOT'),
+  ).resolve('bin/cache/artifacts/material_fonts/');
   Future<ByteData> read(String path) async =>
       ByteData.sublistView(await File(path).readAsBytes());
 
@@ -42,14 +52,15 @@ class Recorder {
     required List<String> output,
   }) async {
     final image = size * scale;
-    final ffmpeg = await tester.runAsync(
+    final started = await tester.runAsync(
       () => Process.start('ffmpeg', [
         ...['-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgba'],
         ...['-s', '${image.width.round()}x${image.height.round()}'],
         ...['-r', '$fps', '-i', '-', ...output],
       ]),
     );
-    ffmpeg!.stderr.listen((data) => stderr.add(data));
+    final ffmpeg = found(started, 'ffmpeg');
+    ffmpeg.stderr.listen((data) => stderr.add(data));
 
     return Recorder._(tester, boundary, ffmpeg, fps, scale);
   }
@@ -68,13 +79,16 @@ class Recorder {
     await _tester.pump(Duration(microseconds: now - last));
     count++;
     await _tester.runAsync(() async {
-      final render = _boundary.currentContext!.findRenderObject()!;
-      final image = await (render as RenderRepaintBoundary).toImage(
+      final render = _boundary.currentContext?.findRenderObject();
+      final boundary = found(render, 'the widget to film');
+      final image = await (boundary as RenderRepaintBoundary).toImage(
         pixelRatio: scale,
       );
       final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
       image.dispose();
-      _ffmpeg.stdin.add(data!.buffer.asUint8List());
+      _ffmpeg.stdin.add(
+        found(data, 'the pixels of a frame').buffer.asUint8List(),
+      );
       await _ffmpeg.stdin.flush();
     });
   }

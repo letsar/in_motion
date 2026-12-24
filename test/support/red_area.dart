@@ -1,8 +1,9 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'found.dart';
 
 /// The colour of the shared element in the navigation tests.
 const Color red = Color(0xFFFF0000);
@@ -23,9 +24,10 @@ Future<Rect?> colorArea(WidgetTester tester, GlobalKey boundary, Color color) {
   final wanted = [color.r > 0.5, color.g > 0.5, color.b > 0.5];
 
   return tester.runAsync<Rect?>(() async {
-    final render = boundary.currentContext!.findRenderObject()!;
-    final image = await (render as RenderRepaintBoundary).toImage();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final image = await boundaryOf(boundary).toImage();
+    final bytes = found(
+      await image.toByteData(format: ui.ImageByteFormat.rawRgba),
+    );
     var left = image.width;
     var top = image.height;
     var right = -1;
@@ -37,7 +39,7 @@ Future<Rect?> colorArea(WidgetTester tester, GlobalKey boundary, Color color) {
         var matches = true;
 
         for (var channel = 0; channel < 3; channel++) {
-          final level = bytes!.getUint8(index + channel);
+          final level = bytes.getUint8(index + channel);
 
           if (wanted[channel] ? level <= 200 : level >= 60) {
             matches = false;

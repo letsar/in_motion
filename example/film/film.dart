@@ -1,4 +1,5 @@
 import 'package:in_motion/in_motion.dart';
+import 'package:in_motion_example/widgets/color_mix.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// The size of the film, in logical pixels.
@@ -274,9 +275,9 @@ class _CardFace extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [
-            Color.lerp(color, Colors.white, 0.18)!,
+            color.mix(Colors.white, 0.18),
             color,
-            Color.lerp(color, Colors.black, 0.2)!,
+            color.mix(Colors.black, 0.2),
           ],
         ),
       ),

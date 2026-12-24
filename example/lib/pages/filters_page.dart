@@ -77,9 +77,7 @@ class _FiltersPageState extends State<FiltersPage> {
   List<_Filter> _active = [];
 
   /// Lets each filter go from one parent to the other.
-  final Map<_Filter, GlobalKey> _keys = {
-    for (final filter in _Filter.values) filter: GlobalKey(),
-  };
+  final List<GlobalKey> _keys = [for (final _ in _Filter.values) GlobalKey()];
 
   void _toggle(_Filter filter) {
     setState(() {
@@ -110,7 +108,7 @@ class _FiltersPageState extends State<FiltersPage> {
               children: [
                 for (final filter in _active)
                   _FilterChip(
-                    motionKey: _keys[filter]!,
+                    motionKey: _keys[filter.index],
                     filter: filter,
                     active: true,
                     onTap: () => _toggle(filter),
@@ -127,7 +125,7 @@ class _FiltersPageState extends State<FiltersPage> {
                   for (final filter in _Filter.values)
                     if (!_active.contains(filter))
                       _FilterChip(
-                        motionKey: _keys[filter]!,
+                        motionKey: _keys[filter.index],
                         filter: filter,
                         active: false,
                         onTap: () => _toggle(filter),

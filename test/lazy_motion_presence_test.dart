@@ -1,7 +1,8 @@
-import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
+
+import 'support/found.dart';
 
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
@@ -287,18 +288,18 @@ void main() {
     }
 
     Future<int> alphaAt(double y) async {
-      final data = await tester.runAsync(() async {
-        final render =
-            boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await render.toImage();
-        final data = await image.toByteData();
-        image.dispose();
+      final data = found(
+        await tester.runAsync(() async {
+          final render = boundaryOf(boundary);
+          final image = await render.toImage();
+          final data = await image.toByteData();
+          image.dispose();
 
-        return data;
-      });
+          return data;
+        }),
+      );
 
-      return data!.getUint8((y.toInt() * 800 + 400) * 4 + 3);
+      return data.getUint8((y.toInt() * 800 + 400) * 4 + 3);
     }
 
     await tester.pumpWidget(list([1, 2, 3]));

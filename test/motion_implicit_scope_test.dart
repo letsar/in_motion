@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _linear = MotionSpec.curve(
@@ -65,7 +66,7 @@ void main() {
       );
       await tester.pump();
 
-      navigator.currentState!.push(
+      navigator.state.push(
         MaterialPageRoute<void>(
           builder: (context) => _at(Alignment.bottomRight),
         ),
@@ -81,7 +82,7 @@ void main() {
 
       expect(await redArea(tester, boundary), _restingAt(_bottomRight));
 
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await _toHalfway(tester);
 
       expect(
@@ -147,7 +148,7 @@ void main() {
       await tester.pump();
 
       showDialog<void>(
-        context: navigator.currentContext!,
+        context: found(navigator.currentContext),
         // An opaque barrier: an element below it would not be seen.
         barrierColor: const Color(0xFF000000),
         builder: (context) => Center(child: _holder()),
@@ -185,7 +186,7 @@ void main() {
       );
       await tester.pump();
 
-      nested.currentState!.push(
+      nested.state.push(
         MaterialPageRoute<void>(
           builder: (context) => _at(Alignment.bottomRight),
         ),
@@ -236,7 +237,7 @@ void main() {
       await tester.pump();
 
       // A page that takes a second to come in: far longer than the spring.
-      navigator.currentState!.push(
+      navigator.state.push(
         PageRouteBuilder<void>(
           transitionDuration: const Duration(seconds: 1),
           reverseTransitionDuration: const Duration(seconds: 1),
@@ -259,7 +260,7 @@ void main() {
 
       expect(await redArea(tester, boundary), _restingAt(_bottomRight));
 
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pumpAndSettle();
 
       // Within the page, the spring settles in well under a second.
@@ -287,7 +288,7 @@ void main() {
       );
       await tester.pump();
 
-      navigator.currentState!.push(
+      navigator.state.push(
         MaterialPageRoute<void>(
           builder: (context) {
             return Align(
@@ -403,7 +404,7 @@ void main() {
       ),
     );
     await tester.pump();
-    navigator.currentState!.push(
+    navigator.state.push(
       PageRouteBuilder<void>(
         transitionDuration: const Duration(milliseconds: 400),
         reverseTransitionDuration: const Duration(milliseconds: 400),
@@ -416,16 +417,16 @@ void main() {
     await tester.pump(_frame);
     await tester.pump(const Duration(milliseconds: 184));
 
-    expect((await redArea(tester, boundary))!.left, greaterThan(560));
+    expect(found(await redArea(tester, boundary)).left, greaterThan(560));
 
     await tester.pumpAndSettle();
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await tester.pump();
     await tester.pump(_frame);
     await tester.pump(const Duration(milliseconds: 184));
 
     // Halfway through, it has hardly left.
-    expect((await redArea(tester, boundary))!.left, greaterThan(560));
+    expect(found(await redArea(tester, boundary)).left, greaterThan(560));
 
     await tester.pumpAndSettle();
   });
@@ -533,7 +534,7 @@ void main() {
       );
       await tester.pump();
 
-      navigator.currentState!.pushReplacement(
+      navigator.state.pushReplacement(
         MaterialPageRoute<void>(
           builder: (context) => _at(Alignment.bottomRight),
         ),
@@ -564,7 +565,9 @@ void main() {
             ),
           ),
         );
-        tester.binding.buildOwner!.buildScope(tester.binding.rootElement!);
+        found(
+          tester.binding.buildOwner,
+        ).buildScope(found(tester.binding.rootElement));
 
         expect(tester.takeException(), isNull);
         expect(find.byType(Motion), findsOneWidget);

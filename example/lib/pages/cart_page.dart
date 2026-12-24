@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 
 typedef _Product = ({int id, String name, IconData icon, int price});
@@ -124,7 +125,7 @@ class _Picture extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color.lerp(color, Colors.white, 0.35)!, color],
+          colors: [color.mix(Colors.white, 0.35), color],
         ),
       ),
       child: FractionallySizedBox(

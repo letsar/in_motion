@@ -84,7 +84,7 @@ class _LiftEffect {
   /// [radius], and adds its shadows. Returns how many there are to close once
   /// the item is added.
   int push(ui.SceneBuilder builder, Rect frame, BorderRadius radius) {
-    final scale = ui.lerpDouble(1, style.scale, value)!;
+    final scale = _lerp(1, style.scale, value);
     final center = frame.center;
     builder.pushTransform(
       (Matrix4.identity()
@@ -97,7 +97,7 @@ class _LiftEffect {
     var pushed = 1;
 
     if (style.opacity < 1) {
-      builder.pushOpacity(_alpha(ui.lerpDouble(1, style.opacity, value)!));
+      builder.pushOpacity(_alpha(_lerp(1, style.opacity, value)));
       pushed++;
     }
 
