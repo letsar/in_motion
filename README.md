@@ -14,7 +14,7 @@
 - **Interruptible**: a change during a motion redirects it from where the widget is, and springs keep their velocity.
 - **Cheap**: the widget is not rebuilt, laid out or repainted while it travels, unless you ask for `MotionResize.reflow`.
 - **No surprise**: scrolling, transforms and page transitions never start a motion.
-- **Accessible**: it follows the system setting that turns animations off.
+- **Accessible**: it follows the system settings that turn animations off or reduce motion.
 
 ## Installation
 

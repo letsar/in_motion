@@ -411,8 +411,8 @@ and does not show through a page opened above its own.
 
 Sets the `spec`, the `path` and the `transitionOnUserGestures` of the motions
 below it that do not set their own, in the whole app or a part of it. With
-`respectReducedMotion: false`, they ignore the system setting that turns
-animations off:
+`respectReducedMotion: false`, they ignore the system settings that turn
+animations off or reduce them:
 
 ```dart
 MotionDefaults(
@@ -444,9 +444,12 @@ stay under the same parent are not affected.
 ## Accessibility
 
 When the platform asks for animations to be turned off
-(`MediaQuery.disableAnimations`), motions go straight to their place and
-children come and go at once. `MotionDefaults(respectReducedMotion: false)`
-ignores that setting for the motions below it.
+(`MediaQuery.disableAnimations`, "Remove animations" on Android), motions go
+straight to their place and children come and go at once. With "Reduce Motion" on
+iOS, motions go straight to their place too, and children fade in and out without
+changing size; a `transitionBuilder` of your own runs as it is.
+`MotionDefaults(respectReducedMotion: false)` ignores both settings for the
+motions below it.
 
 A holder of a tag that is hidden because another one shows the element is
 left out of the semantics tree: the element is read once.

@@ -100,7 +100,7 @@ class LazyMotionPresence<T> extends StatefulWidget {
 }
 
 class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
-    with TickerProviderStateMixin, _PresenceTransitions {
+    with TickerProviderStateMixin, _ReduceMotionAware, _PresenceTransitions {
   /// The items in display order, the leaving ones included.
   List<_ListEntry<T>> _entries = [];
   Map<Object, int>? _indexById;
