@@ -47,8 +47,153 @@ class _ListEdge {
   final List<RenderMotion> after = [];
   RenderMotion? last;
 
+  ViewportOffset? _offset;
+  double? _pixels;
+  int _measuredScene = -1;
+  Offset _correction = Offset.zero;
+
+  /// How far the list moved its items in this scene without moving them on
+  /// screen.
+  ///
+  /// A `SliverList` only knows where an item is once it has laid out those
+  /// before it. When it finds out, scrolling back, that they are not as big as
+  /// they were, it moves all its items and the scroll offset by as much. That
+  /// is not a change of layout to follow.
+  Offset correctionInScene() {
+    if (_measuredScene != _SceneCounter.current) {
+      _measuredScene = _SceneCounter.current;
+      _correction = _findCorrection();
+    }
+
+    return _correction;
+  }
+
+  Offset _findCorrection() {
+    final viewport = RenderAbstractViewport.maybeOf(list);
+    final offset = viewport is RenderViewportBase ? viewport.offset : null;
+
+    if (!identical(offset, _offset)) {
+      _offset?.removeListener(_onScrolled);
+      _offset = offset?..addListener(_onScrolled);
+      _pixels = null;
+    }
+
+    if (viewport is! RenderViewportBase ||
+        offset == null ||
+        !offset.hasPixels) {
+      return Offset.zero;
+    }
+
+    final known = _pixels;
+    final pixels = _pixels = offset.pixels;
+
+    if (known == null || (pixels - known).abs() <= precisionErrorTolerance) {
+      return Offset.zero;
+    }
+
+    final scrolled = switch (viewport.axisDirection) {
+      AxisDirection.down => Offset(0, pixels - known),
+      AxisDirection.up => Offset(0, known - pixels),
+      AxisDirection.right => Offset(pixels - known, 0),
+      AxisDirection.left => Offset(known - pixels, 0),
+    };
+    Offset? shift;
+
+    // The offset is also adjusted when the content gets shorter: only a
+    // correction moves all the items, the same way. It may not be by as much as
+    // the offset when the list runs out of items.
+    for (final motion in motions) {
+      final moved = motion._shiftSinceLastScene;
+
+      if (moved == null) {
+        continue;
+      }
+
+      shift ??= moved;
+
+      if ((moved - shift).distance > precisionErrorTolerance) {
+        return Offset.zero;
+      }
+    }
+
+    final isSameWay =
+        shift != null && shift.dx * scrolled.dx + shift.dy * scrolled.dy > 0;
+
+    return isSameWay ? shift : Offset.zero;
+  }
+
+  // Not called for a correction, which only layout makes.
+  void _onScrolled() {
+    final offset = _offset;
+    _pixels = offset != null && offset.hasPixels ? offset.pixels : null;
+  }
+
+  /// Hits the motions of the list that are on their way and painted at
+  /// [position], in the coordinates of [host], from the one in front to the one
+  /// at the back.
+  ///
+  /// A list only looks for what is hit in the item laid out there: the one
+  /// [host] is in stands in for the others.
+  bool hitTest(
+    BoxHitTestResult result,
+    RenderMotion host, {
+    required Offset position,
+  }) {
+    final candidates = [
+      host,
+      for (final motion in motions)
+        if (motion._listIndex != host._listIndex &&
+            motion.isMoving &&
+            motion._hasPlace)
+          motion,
+    ]..sort((one, other) => other._listIndex.compareTo(one._listIndex));
+
+    if (candidates.length == 1) {
+      return host._hitTestShown(result, position: position);
+    }
+
+    final fromHost = host.getTransformTo(list);
+
+    for (final motion in candidates) {
+      if (identical(motion, host)) {
+        if (host._hitTestShown(result, position: position)) {
+          return true;
+        }
+
+        continue;
+      }
+
+      final toMotion = Matrix4.tryInvert(motion.getTransformTo(list));
+
+      if (toMotion == null) {
+        continue;
+      }
+
+      final isHit = result.addWithRawTransform(
+        transform: toMotion..multiply(fromHost),
+        position: position,
+        hitTest: (result, position) {
+          return motion._hitTestShown(result, position: position);
+        },
+      );
+
+      if (isHit) {
+        return true;
+      }
+    }
+
+    return false;
+  }
+
   void remove(RenderMotion motion) {
     motions.remove(motion);
+
+    if (motions.isEmpty) {
+      _offset?.removeListener(_onScrolled);
+      _offset = null;
+      _pixels = null;
+    }
+
     before.remove(motion);
     after.remove(motion);
   }

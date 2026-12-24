@@ -96,4 +96,87 @@ void main() {
 
     await tester.pumpAndSettle();
   });
+
+  group('respectReducedMotion', () {
+    double opacityOf(WidgetTester tester) {
+      return tester
+          .widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.text('item'),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          )
+          .opacity
+          .value;
+    }
+
+    Widget presence({
+      required bool lazy,
+      required bool shows,
+      bool animateInitial = false,
+    }) {
+      return lazy
+          ? LazyMotionPresence<int>(
+              items: [if (shows) 1],
+              idOf: (id) => id,
+              curve: Curves.linear,
+              animateInitial: animateInitial,
+              itemBuilder: (context, id) => const Text('item'),
+              builder: (context, delegate) {
+                return ListView.custom(childrenDelegate: delegate);
+              },
+            )
+          : MotionPresence(
+              curve: Curves.linear,
+              animateInitial: animateInitial,
+              builder: (context, children) => Column(children: children),
+              children: [if (shows) const Text('item', key: ValueKey('item'))],
+            );
+    }
+
+    for (final lazy in [false, true]) {
+      final name = lazy ? 'LazyMotionPresence' : 'MotionPresence';
+
+      testWidgets('$name shows its first children at once', (tester) async {
+        await tester.pumpWidget(
+          MediaQuery(
+            data: const MediaQueryData(
+              size: Size(800, 600),
+              disableAnimations: true,
+            ),
+            child: Directionality(
+              textDirection: TextDirection.ltr,
+              child: presence(lazy: lazy, shows: true, animateInitial: true),
+            ),
+          ),
+        );
+        await tester.pump();
+        expect(opacityOf(tester), 1);
+      });
+
+      testWidgets('$name runs in full when told to ignore it', (tester) async {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        Widget app({required bool shows}) {
+          return _app(
+            MotionDefaults(
+              respectReducedMotion: false,
+              child: presence(lazy: lazy, shows: shows),
+            ),
+          );
+        }
+
+        await tester.pumpWidget(app(shows: false));
+        await tester.pumpWidget(app(shows: true));
+        await tester.pump(const Duration(milliseconds: 150));
+        expect(opacityOf(tester), moreOrLessEquals(0.5, epsilon: 0.01));
+        await tester.pumpAndSettle();
+      });
+    }
+  });
 }

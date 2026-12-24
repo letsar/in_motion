@@ -36,6 +36,10 @@ typedef MotionPresenceTransitionBuilder =
 /// leaves, and a child added back before its exit completes returns to the
 /// layout from where its transition stands.
 ///
+/// A child that goes to another parent in the same frame, thanks to a
+/// `GlobalKey`, does not leave: it travels there. One that is already on its way
+/// out cannot be used elsewhere until its exit completes.
+///
 /// The leaving children are stacked over what [builder] returns, at the place
 /// they occupied when they were removed. When the children scroll, put the
 /// `MotionPresence` inside the scroll view rather than around it, so that
@@ -135,8 +139,61 @@ class MotionPresence extends StatefulWidget {
   State<MotionPresence> createState() => _MotionPresenceState();
 }
 
+/// The controllers of the transitions of a presence.
+///
+/// Transitions are decoration: with animations turned off in the system
+/// settings, children come and go at once.
+mixin _PresenceTransitions<W extends StatefulWidget>
+    on State<W>, TickerProviderStateMixin<W> {
+  Duration get _enterDuration;
+  Duration? get _exitDuration;
+
+  /// Those of the children that have one.
+  Iterable<AnimationController> get _controllers;
+
+  /// Adds the children of the first build, now that the settings are known.
+  void _addInitial();
+
+  bool _reducesMotion = false;
+  bool _hasInitial = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reducesMotion = MotionDefaults._reducesMotion(context);
+
+    if (_hasInitial) {
+      _updateDurations();
+    } else {
+      _hasInitial = true;
+      _addInitial();
+    }
+  }
+
+  AnimationController _createController({double? value}) {
+    final controller = AnimationController(
+      vsync: this,
+      value: value,
+      // By default, it would run faster with animations turned off, even when
+      // the defaults ask to ignore that setting.
+      animationBehavior: AnimationBehavior.preserve,
+    );
+    _setDurations(controller);
+
+    return controller;
+  }
+
+  void _updateDurations() => _controllers.forEach(_setDurations);
+
+  void _setDurations(AnimationController controller) {
+    controller
+      ..duration = _reducesMotion ? Duration.zero : _enterDuration
+      ..reverseDuration = _reducesMotion ? Duration.zero : _exitDuration;
+  }
+}
+
 class _MotionPresenceState extends State<MotionPresence>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, _PresenceTransitions {
   final GlobalKey _stackKey = GlobalKey();
   final List<_PresenceEntry> _present = [];
   final List<_PresenceEntry> _leaving = [];
@@ -145,31 +202,23 @@ class _MotionPresenceState extends State<MotionPresence>
   void initState() {
     super.initState();
     assert(_debugChildrenHaveUniqueKeys());
-
-    for (final child in widget.children) {
-      _present.add(_enter(child, animate: widget.animateInitial));
-    }
-  }
-
-  // Transitions are decoration: with animations turned off in the system
-  // settings, children come and go at once.
-  bool _reducesMotion = false;
-
-  Duration get _duration => _reducesMotion ? Duration.zero : widget.duration;
-
-  Duration? get _reverseDuration {
-    return _reducesMotion ? Duration.zero : widget.reverseDuration;
   }
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reducesMotion = MotionDefaults._reducesMotion(context);
+  Duration get _enterDuration => widget.duration;
 
-    for (final entry in [..._present, ..._leaving]) {
-      entry.controller
-        ..duration = _duration
-        ..reverseDuration = _reverseDuration;
+  @override
+  Duration? get _exitDuration => widget.reverseDuration;
+
+  @override
+  Iterable<AnimationController> get _controllers {
+    return [..._present, ..._leaving].map((entry) => entry.controller);
+  }
+
+  @override
+  void _addInitial() {
+    for (final child in widget.children) {
+      _present.add(_enter(child, animate: widget.animateInitial));
     }
   }
 
@@ -194,7 +243,9 @@ class _MotionPresenceState extends State<MotionPresence>
       entry.widget = child;
 
       if (entry.leaving) {
-        entry.leavingRect = null;
+        entry
+          ..leavingRect = null
+          ..claim = null;
         _leaving.remove(entry);
         entry.controller.forward();
       }
@@ -212,10 +263,9 @@ class _MotionPresenceState extends State<MotionPresence>
       ..clear()
       ..addAll(next);
 
+    _updateDurations();
+
     for (final entry in [..._present, ..._leaving]) {
-      entry.controller
-        ..duration = _duration
-        ..reverseDuration = _reverseDuration;
       entry.animation
         ..curve = widget.curve
         ..reverseCurve = widget.reverseCurve;
@@ -246,15 +296,24 @@ class _MotionPresenceState extends State<MotionPresence>
     return key;
   }
 
-  _PresenceEntry _enter(Widget child, {required bool animate}) {
-    final controller = AnimationController(
-      vsync: this,
-      duration: _duration,
-      reverseDuration: _reverseDuration,
-      value: animate ? 0 : 1,
-    );
+  /// The global key that lets [child] go to another parent, if any.
+  static GlobalKey? _globalKeyOf(Widget child) {
+    final key = child.key;
 
-    if (animate) {
+    if (key is GlobalKey) {
+      return key;
+    }
+
+    // As `MotionPresence.single` wraps it.
+    return child is KeyedSubtree ? _globalKeyOf(child.child) : null;
+  }
+
+  _PresenceEntry _enter(Widget child, {required bool animate}) {
+    // One that comes from another parent is there already: it travels.
+    final appears = animate && _globalKeyOf(child)?.currentContext == null;
+    final controller = _createController(value: appears ? 0 : 1);
+
+    if (appears) {
       controller.forward();
     }
 
@@ -280,7 +339,8 @@ class _MotionPresenceState extends State<MotionPresence>
 
     entry
       ..leavingRect = rect
-      ..stackPositionWhenLeft = _stackPosition();
+      ..stackPositionWhenLeft = _stackPosition()
+      ..claim = _Claim.on(_globalKeyOf(entry.widget));
     _leaving.add(entry);
     entry.controller.reverse().whenCompleteOrCancel(() {
       if (!mounted || !entry.leaving || !entry.controller.isDismissed) {
@@ -355,7 +415,7 @@ class _MotionPresenceState extends State<MotionPresence>
                   child: _StayPut(
                     stackPositionWhenLeft: entry.stackPositionWhenLeft,
                     stackPosition: _stackPosition,
-                    child: _PresenceChild(
+                    child: _LeavingChild(
                       entry,
                       transitionBuilder: widget.transitionBuilder,
                     ),
@@ -394,9 +454,59 @@ class _PresenceEntry {
   bool get leaving => leavingRect != null;
   Offset stackPositionWhenLeft = Offset.zero;
 
+  /// Who has the child, when it can go to another parent as it leaves.
+  _Claim? claim;
+
   void dispose() {
     animation.dispose();
     controller.dispose();
+  }
+}
+
+/// Tells whether a child with a global key, which has just left its place, was
+/// taken by another parent.
+class _Claim {
+  _Claim._(this._key, this._element, this._render);
+
+  static _Claim? on(GlobalKey? key) {
+    final element = key?.currentContext;
+
+    return key == null || element == null
+        ? null
+        : _Claim._(key, element, element.findRenderObject());
+  }
+
+  final GlobalKey _key;
+  final BuildContext _element;
+  final RenderObject? _render;
+
+  /// Only to be read once the tree is built, and before the child is built
+  /// here again: nobody else has it if it is still out of the tree.
+  late final bool isTaken =
+      !identical(_key.currentContext, _element) || (_render?.attached ?? false);
+}
+
+/// The child of [entry] on its way out, unless another parent has it now.
+class _LeavingChild extends StatelessWidget {
+  const _LeavingChild(this.entry, {required this.transitionBuilder});
+
+  final _PresenceEntry entry;
+  final MotionPresenceTransitionBuilder transitionBuilder;
+
+  @override
+  Widget build(BuildContext context) {
+    final child = _PresenceChild(entry, transitionBuilder: transitionBuilder);
+    final claim = entry.claim;
+
+    if (claim == null) {
+      return child;
+    }
+
+    // Built during layout, once the other parents are: a global key can only
+    // be in one place.
+    return LayoutBuilder(
+      builder: (context, _) => claim.isTaken ? const SizedBox.shrink() : child,
+    );
   }
 }
 

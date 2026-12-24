@@ -468,4 +468,98 @@ void main() {
       expect(_opacityOf(tester, 'second'), 1);
     });
   });
+
+  group('a child with a GlobalKey', () {
+    Widget columns(List<Widget> left, List<Widget>? right, {Widget? plain}) {
+      Widget presence(List<Widget> children) => SizedBox(
+        width: 100,
+        height: 300,
+        child: MotionPresence(
+          duration: _duration,
+          curve: Curves.linear,
+          reverseCurve: Curves.linear,
+          builder: (context, children) => Column(children: children),
+          children: children,
+        ),
+      );
+
+      return Directionality(
+        textDirection: TextDirection.ltr,
+        child: Align(
+          alignment: Alignment.topLeft,
+          child: Row(
+            children: [
+              presence(left),
+              if (right != null) presence(right),
+              ?plain,
+            ],
+          ),
+        ),
+      );
+    }
+
+    testWidgets('travels from one presence to another, both ways', (
+      tester,
+    ) async {
+      final key = GlobalKey();
+      final child = Motion(key: key, spec: _linear, child: const _Tile('a'));
+      await tester.pumpWidget(columns([child], []));
+      final state = tester.state(find.byType(_Tile));
+
+      for (final goesRight in [true, false]) {
+        await tester.pumpWidget(
+          goesRight ? columns([], [child]) : columns([child], []),
+        );
+        expect(tester.takeException(), isNull);
+        expect(tester.state(find.byType(_Tile)), same(state));
+        await tester.pump(_halfway);
+        // It is there all along: it does not fade in.
+        expect(_opacityOf(tester, 'a'), 1);
+        expect(
+          tester.getTopLeft(_box('a')).dx,
+          moreOrLessEquals(50, epsilon: 1),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.getTopLeft(_box('a')).dx, goesRight ? 100 : 0);
+      }
+    });
+
+    testWidgets('comes back before its place is cleared', (tester) async {
+      final key = GlobalKey();
+      final child = Motion(key: key, spec: _linear, child: const _Tile('a'));
+      await tester.pumpWidget(columns([child], []));
+      await tester.pumpWidget(columns([], [child]));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpWidget(columns([child], []));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(_box('a'), findsOneWidget);
+      expect(_opacityOf(tester, 'a'), 1);
+      expect(tester.getTopLeft(_box('a')).dx, 0);
+    });
+
+    testWidgets('goes to a parent that is not a presence', (tester) async {
+      final key = GlobalKey();
+      final child = Motion(key: key, spec: _linear, child: const _Tile('a'));
+      await tester.pumpWidget(columns([child], null, plain: const SizedBox()));
+      await tester.pumpWidget(columns([], null, plain: child));
+      expect(tester.takeException(), isNull);
+      await tester.pumpAndSettle();
+      expect(_box('a'), findsOneWidget);
+      expect(tester.getTopLeft(_box('a')).dx, 100);
+    });
+
+    testWidgets('leaves with its state when it goes nowhere', (tester) async {
+      final key = GlobalKey();
+      final child = Motion(key: key, spec: _linear, child: const _Tile('a'));
+      await tester.pumpWidget(columns([child], []));
+      final state = tester.state(find.byType(_Tile));
+      await tester.pumpWidget(columns([], []));
+      expect(tester.state(find.byType(_Tile)), same(state));
+      await tester.pump(_halfway);
+      expect(_opacityOf(tester, 'a'), moreOrLessEquals(0.5, epsilon: 0.01));
+      await tester.pumpAndSettle();
+      expect(_box('a'), findsNothing);
+    });
+  });
 }

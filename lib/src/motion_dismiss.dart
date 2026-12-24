@@ -281,16 +281,30 @@ class _Pull {
     }
 
     motion._drop(velocity);
-    route.handleCancelBackGesture();
+    _putPageBack();
   }
 
   /// Ends the gesture when the element was removed with the finger on it.
   void abandon() {
-    if (route.isActive && route.isCurrent) {
-      route.handleCancelBackGesture();
+    if (route.isActive) {
+      _putPageBack();
     } else if (navigator.mounted) {
       navigator.didStopUserGesture();
     }
+  }
+
+  void _putPageBack() {
+    if (route.isCurrent) {
+      route.handleCancelBackGesture();
+      return;
+    }
+
+    // Another route was opened meanwhile: `handleCancelBackGesture` would leave
+    // the page as the finger did, half gone, and it could not be pulled again.
+    // Flutter's own Cupertino back gesture drives this controller too.
+    // ignore: invalid_use_of_protected_member
+    route.controller?.forward();
+    navigator.didStopUserGesture();
   }
 
   /// Ends the gesture once the page is gone: until then, transitions follow
