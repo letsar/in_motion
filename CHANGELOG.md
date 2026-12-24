@@ -45,4 +45,4 @@
 - `MotionSpec`: spring and curve based motions, and `MotionSpec.route`, which
   times the flights between routes by the transition of the pages. It is the
   default, like for heroes: other motions travel with a spring.
-- Honours the platform's request to turn animations off.
+- Follows the platform settings that turn animations off, or reduce motion on iOS.

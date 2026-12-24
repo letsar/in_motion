@@ -40,4 +40,5 @@ part 'src/motion_route.dart';
 part 'src/motion_scope.dart';
 part 'src/motion_spec.dart';
 part 'src/motion_stand_ins.dart';
+part 'src/reduce_motion.dart';
 part 'src/render_motion.dart';

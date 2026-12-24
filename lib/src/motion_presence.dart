@@ -120,7 +120,8 @@ class MotionPresence extends StatefulWidget {
   /// Whether the children present on the first build animate in.
   final bool animateInitial;
 
-  /// The default [transitionBuilder]: fades and scales the child.
+  /// The default [transitionBuilder]: fades and scales the child, or only fades
+  /// it when the platform asks to reduce motion.
   static Widget defaultTransitionBuilder(
     BuildContext context,
     Animation<double> animation,
@@ -129,7 +130,9 @@ class MotionPresence extends StatefulWidget {
     return FadeTransition(
       opacity: animation,
       child: ScaleTransition(
-        scale: Tween<double>(begin: 0.85, end: 1).animate(animation),
+        scale: MotionDefaults._reducesMotion(context)
+            ? kAlwaysCompleteAnimation
+            : Tween<double>(begin: 0.85, end: 1).animate(animation),
         child: child,
       ),
     );
@@ -144,7 +147,7 @@ class MotionPresence extends StatefulWidget {
 /// Transitions are decoration: with animations turned off in the system
 /// settings, children come and go at once.
 mixin _PresenceTransitions<W extends StatefulWidget>
-    on State<W>, TickerProviderStateMixin<W> {
+    on State<W>, TickerProviderStateMixin<W>, _ReduceMotionAware<W> {
   Duration get _enterDuration;
   Duration? get _exitDuration;
 
@@ -154,13 +157,13 @@ mixin _PresenceTransitions<W extends StatefulWidget>
   /// Adds the children of the first build, now that the settings are known.
   void _addInitial();
 
-  bool _reducesMotion = false;
+  bool _areOff = false;
   bool _hasInitial = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _reducesMotion = MotionDefaults._reducesMotion(context);
+    _areOff = MotionDefaults._turnsAnimationsOff(context);
 
     if (_hasInitial) {
       _updateDurations();
@@ -187,13 +190,13 @@ mixin _PresenceTransitions<W extends StatefulWidget>
 
   void _setDurations(AnimationController controller) {
     controller
-      ..duration = _reducesMotion ? Duration.zero : _enterDuration
-      ..reverseDuration = _reducesMotion ? Duration.zero : _exitDuration;
+      ..duration = _areOff ? Duration.zero : _enterDuration
+      ..reverseDuration = _areOff ? Duration.zero : _exitDuration;
   }
 }
 
 class _MotionPresenceState extends State<MotionPresence>
-    with TickerProviderStateMixin, _PresenceTransitions {
+    with TickerProviderStateMixin, _ReduceMotionAware, _PresenceTransitions {
   final GlobalKey _stackKey = GlobalKey();
   final List<_PresenceEntry> _present = [];
   final List<_PresenceEntry> _leaving = [];

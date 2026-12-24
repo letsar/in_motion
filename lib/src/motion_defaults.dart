@@ -45,9 +45,12 @@ class MotionDefaults extends StatelessWidget {
   /// the tag sets it to false.
   final bool? transitionOnUserGestures;
 
-  /// Whether the motions below go straight to their place when the platform
-  /// asks for animations to be turned off (`MediaQuery.disableAnimations`).
-  /// Without any, they do.
+  /// Whether the motions below follow the settings of the platform that turn
+  /// animations off (`MediaQuery.disableAnimations`) or reduce them ("Reduce
+  /// Motion" on iOS). Without any, they do.
+  ///
+  /// With either, motions go straight to their place. Children come and go at
+  /// once with the first one, and fade without moving with the second one.
   final bool? respectReducedMotion;
 
   /// The widget below this widget in the tree.
@@ -58,15 +61,22 @@ class MotionDefaults extends StatelessWidget {
     return context.dependOnInheritedWidgetOfExactType<_InheritedDefaults>();
   }
 
-  /// Whether motions at [context] should go straight to their place: the
-  /// platform asks for animations to be turned off, and the defaults do not ask
-  /// to ignore it.
-  static bool _reducesMotion(BuildContext context) {
-    if (!(_of(context)?.respectReducedMotion ?? true)) {
-      return false;
-    }
+  static bool _followsPlatform(BuildContext context) {
+    return _of(context)?.respectReducedMotion ?? true;
+  }
 
-    return MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+  /// Whether nothing should be animated at [context]: the platform asks for
+  /// animations to be turned off, and the defaults do not ask to ignore it.
+  static bool _turnsAnimationsOff(BuildContext context) {
+    return _followsPlatform(context) &&
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+  }
+
+  /// Whether nothing should move at [context]. Fades are fine, unless
+  /// [_turnsAnimationsOff].
+  static bool _reducesMotion(BuildContext context) {
+    return _turnsAnimationsOff(context) ||
+        (_followsPlatform(context) && _ReduceMotionSetting.isOn);
   }
 
   @override

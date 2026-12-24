@@ -187,7 +187,8 @@ class Motion extends StatefulWidget {
   State<Motion> createState() => _MotionState();
 }
 
-class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
+class _MotionState extends State<Motion>
+    with SingleTickerProviderStateMixin, _ReduceMotionAware {
   ModalRoute<Object?>? _route;
   Animation<double>? _routeAnimation;
   bool _departing = false;
@@ -259,7 +260,7 @@ class _MotionState extends State<Motion> with SingleTickerProviderStateMixin {
 
   /// Whether this motion travels at all: it is enabled, motions are on
   /// below the nearest [MotionMode], and the platform does not ask for
-  /// animations to be turned off.
+  /// animations to be turned off or reduced.
   bool get _animates {
     return widget.enabled &&
         MotionMode._isEnabledOf(context) &&
