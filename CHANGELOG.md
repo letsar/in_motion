@@ -1,6 +1,6 @@
 ## 0.1.1
 
-- Reorganizes the README, and fixes its images and links on pub.dev.
+- Reorganizes the README. The code does not change.
 
 ## 0.1.0
 
