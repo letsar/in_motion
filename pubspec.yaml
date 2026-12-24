@@ -2,7 +2,7 @@ name: in_motion
 description: >-
   Automatic layout animations: widgets travel to their new place when layout
   moves them, animate in and out, reorder, and fly between routes like a Hero.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/letsar/in_motion
 issue_tracker: https://github.com/letsar/in_motion/issues
 funding:

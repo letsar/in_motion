@@ -36,6 +36,7 @@ void main() {
       ),
     );
     await tester.pump(const Duration(seconds: 1));
+    final output = Platform.environment['FILM'] ?? 'build/film.mp4';
     final film = await Recorder.start(
       tester,
       boundary,
@@ -43,9 +44,17 @@ void main() {
       scale: 2.25,
       fps: 60,
       output: [
-        ...['-c:v', 'libx264', '-preset', 'slow', '-crf', '14'],
-        ...['-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
-        Platform.environment['FILM'] ?? 'build/film.mp4',
+        // Without loss for the GIFs, whose colours must be exact.
+        if (output.endsWith('.mkv')) ...[
+          '-c:v',
+          'ffv1',
+          '-pix_fmt',
+          'bgr0',
+        ] else ...[
+          ...['-c:v', 'libx264', '-preset', 'slow', '-crf', '14'],
+          ...['-pix_fmt', 'yuv420p', '-movflags', '+faststart'],
+        ],
+        output,
       ],
     );
     TestGesture? touch;

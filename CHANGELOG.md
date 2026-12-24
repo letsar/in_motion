@@ -1,3 +1,7 @@
+## 0.1.1
+
+- Reorganizes the README. The code does not change.
+
 ## 0.1.0
 
 - `Motion`: animates a child to its new place when layout moves it, and

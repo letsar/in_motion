@@ -1,11 +1,13 @@
 import 'package:in_motion/in_motion.dart';
-import 'package:in_motion_example/widgets/color_mix.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'palette.dart';
 
 /// The size of the film, in logical pixels.
 const Size filmSize = Size(480, 600);
 
-const Color _night = Color(0xFF0E1020);
+/// Where the board is: the caption is below it.
+const Rect _board = Rect.fromLTRB(12, 12, 468, 486);
 
 typedef _Card = ({String letter, String title, String note, IconData icon});
 
@@ -150,78 +152,73 @@ class FilmSceneState extends State<FilmScene> {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: _night,
-      child: DecoratedBox(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.3),
-            radius: 0.9,
-            colors: [Color(0xFF232750), _night],
-          ),
-        ),
-        child: MotionReorder<int>(
-          onMove: (id, target) =>
-              setState(() => MotionReorder.move(order, id, target)),
-          child: ValueListenableBuilder(
-            valueListenable: widget.stage,
-            builder: (context, stage, _) => Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned(
-                  left: 66,
-                  top: 400,
-                  width: 348,
-                  height: 72,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 300),
-                    opacity: stage == FilmStage.shop ? 1 : 0,
-                    child: _Bag(count: _bag.length),
-                  ),
+      color: Palette.night,
+      child: MotionReorder<int>(
+        onMove: (id, target) =>
+            setState(() => MotionReorder.move(order, id, target)),
+        child: ValueListenableBuilder(
+          valueListenable: widget.stage,
+          builder: (context, stage, _) => Stack(
+            fit: StackFit.expand,
+            children: [
+              Positioned.fromRect(
+                rect: _board,
+                child: const DecoratedBox(decoration: Palette.board),
+              ),
+              Positioned(
+                left: 66,
+                top: 400,
+                width: 348,
+                height: 72,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 300),
+                  opacity: stage == FilmStage.shop ? 1 : 0,
+                  child: _Bag(count: _bag.length),
                 ),
-                for (final MapEntry(key: id, value: place) in _places(
-                  stage,
-                ).entries)
-                  Positioned.fromRect(
-                    key: ValueKey(id),
-                    rect: place,
-                    child: Motion(
-                      tag: 'card-$id',
-                      resize: MotionResize.reflow,
-                      borderRadius: BorderRadius.circular(_radiusOf(stage)),
-                      path: stage == FilmStage.shop && _bag.contains(id)
-                          ? const MotionPath.arc(bend: -0.25)
-                          : null,
-                      spec: MotionSpec.spring(
-                        // One after the other, rather than as a block.
-                        duration: Duration(milliseconds: 480 + id * 35),
-                        bounce: 0.18,
-                      ),
-                      child: MotionDragHandle(
-                        id: id,
-                        child: GestureDetector(
-                          onTap: () => _onTap(id),
-                          child: _CardFace(
-                            id: id,
-                            radius: _radiusOf(stage),
-                            isRow: stage == FilmStage.list,
-                            isLetter: stage == FilmStage.logo,
-                          ),
+              ),
+              for (final MapEntry(key: id, value: place) in _places(
+                stage,
+              ).entries)
+                Positioned.fromRect(
+                  key: ValueKey(id),
+                  rect: place,
+                  child: Motion(
+                    tag: 'card-$id',
+                    resize: MotionResize.reflow,
+                    borderRadius: BorderRadius.circular(_radiusOf(stage)),
+                    path: stage == FilmStage.shop && _bag.contains(id)
+                        ? const MotionPath.arc(bend: -0.25)
+                        : null,
+                    spec: MotionSpec.spring(
+                      // One after the other, rather than as a block.
+                      duration: Duration(milliseconds: 480 + id * 35),
+                      bounce: 0.18,
+                    ),
+                    child: MotionDragHandle(
+                      id: id,
+                      child: GestureDetector(
+                        onTap: () => _onTap(id),
+                        child: _CardFace(
+                          id: id,
+                          radius: _radiusOf(stage),
+                          isRow: stage == FilmStage.list,
+                          isLetter: stage == FilmStage.logo,
                         ),
                       ),
                     ),
                   ),
-                Positioned(
-                  left: 0,
-                  right: 0,
-                  top: 300,
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 500),
-                    opacity: stage == FilmStage.logo ? 1 : 0,
-                    child: const _Code(),
-                  ),
                 ),
-              ],
-            ),
+              Positioned(
+                left: 0,
+                right: 0,
+                top: 300,
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 500),
+                  opacity: stage == FilmStage.logo ? 1 : 0,
+                  child: const _Code(),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -230,9 +227,9 @@ class FilmSceneState extends State<FilmScene> {
 
   static double _radiusOf(FilmStage stage) {
     return switch (stage) {
-      FilmStage.pile || FilmStage.grid => 26,
-      FilmStage.shop => 20,
-      FilmStage.list || FilmStage.logo => 13,
+      FilmStage.pile || FilmStage.grid => 14,
+      FilmStage.shop => 12,
+      FilmStage.list || FilmStage.logo => 10,
     };
   }
 }
@@ -253,33 +250,28 @@ class _CardFace extends StatelessWidget {
   final bool isRow;
   final bool isLetter;
 
-  /// Dark enough for white to be read on any of them.
-  static const List<double> _hues = [
-    ...[348, 14, 32, 130, 164, 196, 220, 260, 312],
+  static const _colors = [
+    ...[Palette.teal, Palette.orange, Palette.yellow],
+    ...[Palette.blue, Palette.red, Palette.blue],
+    ...[Palette.red, Palette.teal, Palette.orange],
   ];
-
-  static Color colorOf(int id) =>
-      HSLColor.fromAHSL(1, _hues[id], 0.78, 0.52).toColor();
 
   @override
   Widget build(BuildContext context) {
     final card = _cards[id];
-    final color = colorOf(id);
+    final color = _colors[id];
+    // White cannot be read on the light ones.
+    final ink = switch (color) {
+      Palette.yellow || Palette.orange => Palette.night,
+      _ => Colors.white,
+    };
 
     return AnimatedContainer(
       duration: _duration,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            color.mix(Colors.white, 0.18),
-            color,
-            color.mix(Colors.black, 0.2),
-          ],
-        ),
+        color: color,
       ),
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -317,7 +309,8 @@ class _CardFace extends StatelessWidget {
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.clip,
-                          style: const TextStyle(
+                          style: TextStyle(
+                            color: ink,
                             fontSize: 17,
                             fontWeight: FontWeight.w700,
                           ),
@@ -330,7 +323,7 @@ class _CardFace extends StatelessWidget {
                           maxLines: 1,
                           softWrap: false,
                           overflow: TextOverflow.clip,
-                          style: const TextStyle(color: Colors.white70),
+                          style: TextStyle(color: ink.withValues(alpha: 0.75)),
                         ),
                       ),
                     ],
@@ -346,6 +339,7 @@ class _CardFace extends StatelessWidget {
                     softWrap: false,
                     overflow: TextOverflow.visible,
                     style: const TextStyle(
+                      color: Colors.white,
                       fontSize: 40,
                       height: 1,
                       fontWeight: FontWeight.w900,
@@ -372,25 +366,32 @@ class _CardPage extends StatelessWidget {
     final card = _cards[id];
 
     return Material(
-      color: const Color(0xFF1A1D38),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      color: Palette.night,
+      child: Stack(
         children: [
-          SizedBox(
-            height: 300,
-            width: double.infinity,
+          Positioned.fromRect(
+            rect: _board,
+            child: const DecoratedBox(decoration: Palette.board),
+          ),
+          Positioned(
+            left: 28,
+            top: 28,
+            width: 424,
+            height: 270,
             child: Motion(
               tag: 'card-$id',
               resize: MotionResize.reflow,
+              borderRadius: BorderRadius.circular(14),
               spec: const MotionSpec.spring(
                 duration: Duration(milliseconds: 520),
                 bounce: 0.12,
               ),
-              child: MotionDismissHandle(child: _CardFace(id: id)),
+              child: MotionDismissHandle(child: _CardFace(id: id, radius: 14)),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(32, 28, 32, 0),
+          Positioned(
+            left: 32,
+            top: 322,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               spacing: 12,
@@ -398,6 +399,7 @@ class _CardPage extends StatelessWidget {
                 Text(
                   card.title,
                   style: const TextStyle(
+                    color: Palette.night,
                     fontSize: 34,
                     height: 1.1,
                     fontWeight: FontWeight.w900,
@@ -408,7 +410,7 @@ class _CardPage extends StatelessWidget {
                     width: width,
                     height: 12,
                     decoration: BoxDecoration(
-                      color: Colors.white12,
+                      color: Palette.night.withValues(alpha: 0.12),
                       borderRadius: BorderRadius.circular(6),
                     ),
                   ),
@@ -430,14 +432,17 @@ class _Bag extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white10,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: Colors.white24),
+        color: Palette.night.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Palette.night.withValues(alpha: 0.2)),
       ),
       child: Row(
         children: [
           const SizedBox(width: 20),
-          const Icon(Icons.shopping_bag_outlined, color: Colors.white38),
+          Icon(
+            Icons.shopping_bag_outlined,
+            color: Palette.night.withValues(alpha: 0.4),
+          ),
           const Spacer(),
           AnimatedSwitcher(
             duration: const Duration(milliseconds: 200),
@@ -446,7 +451,11 @@ class _Bag extends StatelessWidget {
             child: Text(
               '$count',
               key: ValueKey(count),
-              style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900),
+              style: const TextStyle(
+                color: Palette.night,
+                fontSize: 28,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
           const SizedBox(width: 24),
@@ -465,22 +474,25 @@ class _Code extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
-          color: Colors.black38,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.white12),
+          color: Palette.night,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: const Text.rich(
           TextSpan(
-            style: TextStyle(fontFamily: 'Mono', fontSize: 18),
+            style: TextStyle(
+              fontFamily: 'Mono',
+              fontSize: 18,
+              color: Colors.white,
+            ),
             children: [
               TextSpan(
                 text: 'Motion',
-                style: TextStyle(color: Color(0xFF7EE0C6)),
+                style: TextStyle(color: Palette.yellow),
               ),
               TextSpan(text: '(child: '),
               TextSpan(
                 text: 'YourWidget',
-                style: TextStyle(color: Color(0xFFFFC777)),
+                style: TextStyle(color: Palette.orange),
               ),
               TextSpan(text: '())'),
             ],
@@ -550,9 +562,9 @@ class _FingerMark extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     color: Colors.white.withValues(
-                      alpha: finger.isDown ? 0.75 : 0.35,
+                      alpha: finger.isDown ? 0.9 : 0.5,
                     ),
-                    border: Border.all(color: Colors.white, width: 2.5),
+                    border: Border.all(color: Palette.night, width: 3),
                     boxShadow: const [
                       BoxShadow(color: Colors.black38, blurRadius: 12),
                     ],

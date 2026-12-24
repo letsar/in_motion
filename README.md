@@ -1,14 +1,10 @@
 # in_motion
 
-![The same tiles shuffled, resized and wrapped anew: they jump without Motion, and travel with it](doc/comparison.gif)
+![Tiles that travel from a grid to a mosaic, then to two lists][banner]
 
-[![Pub version](https://img.shields.io/pub/v/in_motion?color=2A9D8F)](https://pub.dev/packages/in_motion) [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-E76F51)][sponsor]
+[![Pub version](https://img.shields.io/pub/v/in_motion?color=2A9D8F)][pub] [![Likes](https://img.shields.io/pub/likes/in_motion?color=2A9D8F)][pub] [![Downloads](https://img.shields.io/pub/dm/in_motion?color=2A9D8F)][pub] [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-E76F51)][sponsor]
 
 **Wrap a widget in `Motion`, and it travels to its new place whenever the layout moves it.** Change your state, rebuild, done: there is no controller, nothing to compute and nothing to trigger.
-
-| Rearrange | Drag | Open and close | Send flying |
-| :---: | :---: | :---: | :---: |
-| ![A grid is shuffled, then becomes a list](doc/rearrange.gif) | ![A row is dragged to another place](doc/drag.gif) | ![A tile opens into a page, then is pulled closed](doc/open.gif) | ![Tiles fly into a cart](doc/fly.gif) |
 
 - **Works in any layout**: `Row`, `Wrap`, grids, slivers, lazy lists, and between pages.
 - **Interruptible**: a change during a motion redirects it from where the widget is, and springs keep their velocity.
@@ -47,18 +43,30 @@ MotionPresence(
 )
 ```
 
+Here is the difference it makes. The code on screen is the one that runs:
+
+![The same tiles shuffled, resized and wrapped anew: they jump without Motion, and travel with it][comparison]
+
 ## Pick the right widget
+
+| [`Motion`](#move-and-resize) | [`MotionReorder`](#drag-to-reorder) |
+| :---: | :---: |
+| ![A grid is shuffled, then becomes a list][rearrange] | ![A row is dragged to another place][drag] |
+| Widgets that change place or size. | Items the user drags to reorder. |
+| **[`MotionDismissHandle`](#pull-down-to-close)** | **[`Motion` with a `tag`](#share-an-element)** |
+| ![A tile opens into a page, then is pulled closed][open] | ![Tiles fly into a cart][fly] |
+| A photo pulled down to close its page. | An element shared by two widgets or two pages. |
+
+And for widgets that come and go:
 
 | You want to animate | Use |
 | --- | --- |
-| Widgets that change place or size | [`Motion`](#move-and-resize) |
-| Widgets that come and go | [`MotionPresence`](#come-and-go) |
+| Children added to or removed from any layout | [`MotionPresence`](#come-and-go) |
 | The items of a long list or grid | [`LazyMotionPresence`](#long-lists) |
-| An element shared by two widgets or two pages | [`Motion` with a `tag`](#share-an-element) |
-| Items the user drags to reorder | [`MotionReorder`](#drag-to-reorder) |
-| A photo pulled down to close its page | [`MotionDismissHandle`](#pull-down-to-close) |
 
-## Move and resize
+## Recipes
+
+### Move and resize
 
 ```dart
 Motion(
@@ -71,7 +79,7 @@ Motion(
 ```
 
 - `spec` sets the pace: a spring, or a duration and a curve with `MotionSpec.curve`.
-- `path` sets the way: a straight line by default, an arc, or [a path of your own](doc/guide.md#paths).
+- `path` sets the way: a straight line by default, an arc, or [a path of your own][paths].
 - `resize` sets how a new size is reached:
 
 | `MotionResize` | On the way | Good for |
@@ -83,7 +91,7 @@ Motion(
 
 A regular key is enough while a widget stays under the same parent. To let it travel from one parent to another, use a `GlobalKey`.
 
-## Come and go
+### Come and go
 
 `MotionPresence` keeps a removed child on screen until its exit transition is over, while its siblings close the gap. Each child needs a unique key. The default transition fades and scales; change it with `transitionBuilder`.
 
@@ -93,7 +101,7 @@ For one optional widget, use `MotionPresence.single`:
 MotionPresence.single(child: hasError ? const ErrorBanner() : null)
 ```
 
-## Long lists
+### Long lists
 
 `LazyMotionPresence` only builds the items near the viewport. Give it your items; it works out what was added, moved or removed. It adds the keys and the `Motion`s for you.
 
@@ -111,7 +119,7 @@ The delegate also works with `GridView.custom`, `SliverList` and `SliverGrid`.
 
 If you use `Motion` in your own `ListView.builder`, pass `findChildIndexCallback: Motion.indexIn(ids)`. Without it, a reordered item is rebuilt as a new one and does not travel.
 
-## Share an element
+### Share an element
 
 Give the same `tag` to two widgets, and one flies into the other. It works in one page, and between two pages like a `Hero`:
 
@@ -127,9 +135,9 @@ Motion(tag: photo.id, child: FullPhoto(photo))
 
 The two widgets do not have to look alike: their contents fade into one another while the frame grows. To show something else on the way, use `flightShuttleBuilder`. To fill the empty place, use `placeholderBuilder`.
 
-Tags are shared by the whole app. If several tabs use the same ones, put a `MotionScope` around each tab. [More about tags](doc/guide.md#tags).
+Tags are shared by the whole app. If several tabs use the same ones, put a `MotionScope` around each tab. [More about tags][tags].
 
-## Drag to reorder
+### Drag to reorder
 
 Put the items in a `MotionReorder`, and a `MotionDragHandle` in the `Motion` of each one:
 
@@ -153,9 +161,9 @@ MotionReorder<int>(
 
 `onMove` is called each time the item reaches a new place, so save the order in `onDragEnd`. Auto-scroll near the edges and screen readers are handled for you. In a scroll view, give the handles a `delay` so that short drags still scroll.
 
-For a board with several columns, see [`MotionDropZone`](doc/guide.md#motionreorder).
+For a board with several columns, see [`MotionDropZone`][drop_zone].
 
-## Pull down to close
+### Pull down to close
 
 Put a `MotionDismissHandle` in the shared element of the page that opens. It follows the finger, then flies back to where it came from:
 
@@ -185,23 +193,45 @@ MotionDefaults(
 
 ## Go further
 
-- [The complete guide](doc/guide.md): every widget in detail, performance and accessibility.
-- [Known limitations](doc/guide.md#limitations), worth a look if something does not move as you expect.
-- Coming from [`Hero` or `OpenContainer`](doc/guide.md#coming-from-hero-and-opencontainer), or from [`local_hero`](doc/guide.md#coming-from-local_hero)?
-- [The example app](https://github.com/letsar/in_motion/tree/main/example), with one page per use.
+- [The complete guide][guide]: every widget in detail, performance and accessibility.
+- [Known limitations][limitations], worth a look if something does not move as you expect.
+- Coming from [`Hero` or `OpenContainer`][from_hero], or from [`local_hero`][from_local_hero]?
 
 How far can it go? Here are 400 dots, each one in its own `Motion`:
 
-<img src="doc/formations_small.gif" width="320" alt="400 dots that form a sphere, a heart, a galaxy, a flower, a wave and a grid in turn">
+<img src="https://raw.githubusercontent.com/letsar/in_motion/main/doc/formations_small.gif" width="320" alt="400 dots that form a sphere, a heart, a galaxy, a flower, a wave and a grid in turn" />
+
+See the [API reference][api] and the [example app][example], which has one page per use.
 
 ## Support this package
 
-I'm [Romain](https://github.com/letsar), and I maintain this package in my free time. If it saves time for you or your company, you can [sponsor me on GitHub][sponsor] or [buy me a coffee](https://www.buymeacoffee.com/romainrastel). It gives me more time to answer issues, review pull requests and keep up with new Flutter versions.
+I'm [Romain](https://github.com/letsar), and I maintain this package in my free time. If it saves time for you or your company, you can [sponsor me on GitHub][sponsor] or [buy me a coffee][coffee]. It gives me more time to answer issues, review pull requests and keep up with new Flutter versions.
 
 You may also like my other packages: [flutter_staggered_grid_view](https://pub.dev/packages/flutter_staggered_grid_view) (masonry, quilted and other grids), [flutter_slidable](https://pub.dev/packages/flutter_slidable) (swipe actions for list items), [flutter_sticky_header](https://pub.dev/packages/flutter_sticky_header) (sticky headers for slivers), [gap](https://pub.dev/packages/gap) (space between widgets), [overflow_view](https://pub.dev/packages/overflow_view) (show what fits, count the rest).
 
 ## Contributing
 
-Found a bug or missing a feature? [Open an issue](https://github.com/letsar/in_motion/issues). [Pull requests](https://github.com/letsar/in_motion/pulls) are welcome too.
+Found a bug or missing a feature? [Open an issue][issues]. [Pull requests][pulls] are welcome too. The [changelog][changelog] lists what is new in each version.
 
+<!-- Links -->
+[banner]: https://raw.githubusercontent.com/letsar/in_motion/main/doc/banner.gif
+[pub]: https://pub.dev/packages/in_motion
+[api]: https://pub.dev/documentation/in_motion/latest/
+[example]: https://github.com/letsar/in_motion/tree/main/example
+[changelog]: https://github.com/letsar/in_motion/blob/main/CHANGELOG.md
+[issues]: https://github.com/letsar/in_motion/issues
+[pulls]: https://github.com/letsar/in_motion/pulls
 [sponsor]: https://github.com/sponsors/letsar
+[coffee]: https://www.buymeacoffee.com/romainrastel
+[guide]: https://github.com/letsar/in_motion/blob/main/doc/guide.md
+[limitations]: https://github.com/letsar/in_motion/blob/main/doc/guide.md#limitations
+[from_hero]: https://github.com/letsar/in_motion/blob/main/doc/guide.md#coming-from-hero-and-opencontainer
+[from_local_hero]: https://github.com/letsar/in_motion/blob/main/doc/guide.md#coming-from-local_hero
+[paths]: https://github.com/letsar/in_motion/blob/main/doc/guide.md#paths
+[tags]: https://github.com/letsar/in_motion/blob/main/doc/guide.md#tags
+[drop_zone]: https://github.com/letsar/in_motion/blob/main/doc/guide.md#motionreorder
+[comparison]: https://raw.githubusercontent.com/letsar/in_motion/main/doc/comparison.gif
+[rearrange]: https://raw.githubusercontent.com/letsar/in_motion/main/doc/rearrange.gif
+[drag]: https://raw.githubusercontent.com/letsar/in_motion/main/doc/drag.gif
+[open]: https://raw.githubusercontent.com/letsar/in_motion/main/doc/open.gif
+[fly]: https://raw.githubusercontent.com/letsar/in_motion/main/doc/fly.gif
