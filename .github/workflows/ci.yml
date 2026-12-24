@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stable:
+    name: Latest stable Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - name: Check that the package uses neither Material nor Cupertino
+        run: "! grep -rnE 'package:(flutter/(material|cupertino)|material_ui|cupertino_ui)' lib"
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter pub publish --dry-run
+
+  minimum:
+    name: Minimum Flutter (3.32)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          # The one in the pubspec.
+          flutter-version: 3.32.0
+          cache: true
+      # They use packages, or parameters, that need a newer Flutter.
+      - name: Leave out the tests that cannot run on this version
+        run: |
+          grep -rlE 'material_ui|cupertino_ui|findItemIndexCallback' test | xargs rm -v
+          sed -i '/material_ui:/d; /cupertino_ui:/d' pubspec.yaml
+      # The example needs a newer Dart.
+      - run: flutter pub get --no-example
+      - run: flutter analyze --no-pub lib
+      - run: flutter test --no-pub
