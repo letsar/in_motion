@@ -177,11 +177,9 @@ Motion(
 And to keep a badge or a navigation bar in front of the elements that fly, wrap it in a `MotionForeground`.
 
 ```dart
-MaterialApp(
-  builder: (context, child) => MotionDefaults(
-    spec: const MotionSpec.route(otherwise: MotionSpec.spring(bounce: 0.2)),
-    child: child!,
-  ),
+MotionDefaults(
+  spec: const MotionSpec.route(otherwise: MotionSpec.spring(bounce: 0.2)),
+  child: MaterialApp(home: const HomePage()),
 )
 ```
 

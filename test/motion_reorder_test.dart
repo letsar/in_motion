@@ -8,6 +8,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -99,7 +100,7 @@ Widget _app(Widget child, {GlobalKey? boundary, bool reduced = false}) {
         ),
         builder: (context, child) => MediaQuery(
           data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
-          child: child!,
+          child: found(child),
         ),
         home: Align(alignment: Alignment.topLeft, child: child),
       ),
@@ -121,9 +122,9 @@ _BoardState _board(WidgetTester tester) => tester.state(find.byType(_Board));
 
 /// Where the item [id] is shown: the frame its content is seen through.
 Rect _frameOf(WidgetTester tester, int id) {
-  final motion = _box(
-    id,
-  ).evaluate().single.findAncestorRenderObjectOfType<RenderMotion>()!;
+  final motion = found(
+    _box(id).evaluate().single.findAncestorRenderObjectOfType<RenderMotion>(),
+  );
   final properties = DiagnosticPropertiesBuilder();
   motion.debugFillProperties(properties);
   double scale(String name) {
@@ -407,7 +408,7 @@ void main() {
     await tester.pump(_frame);
 
     final area = await redArea(tester, boundary);
-    expect(area!.right, moreOrLessEquals(145, epsilon: 1));
+    expect(found(area).right, moreOrLessEquals(145, epsilon: 1));
     await gesture.up();
     await tester.pumpAndSettle();
   });
@@ -792,7 +793,7 @@ void main() {
 
       return [
         for (final action in data.customSemanticsActionIds ?? <int>[])
-          CustomSemanticsAction.getAction(action)!.label,
+          found(CustomSemanticsAction.getAction(action)).label,
       ];
     }
 
@@ -801,7 +802,7 @@ void main() {
     expect(labels(2), ['Move up']);
 
     final node = tester.getSemantics(find.text('item 0'));
-    node.owner!.performAction(
+    found(node.owner).performAction(
       node.id,
       SemanticsAction.customAction,
       CustomSemanticsAction.getIdentifier(

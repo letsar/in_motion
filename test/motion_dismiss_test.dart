@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -77,7 +78,7 @@ class _Harness {
           navigatorObservers: [observer],
           builder: (context, child) => MediaQuery(
             data: MediaQuery.of(context).copyWith(disableAnimations: reduced),
-            child: scoped ? MotionScope(child: child!) : child!,
+            child: scoped ? MotionScope(child: found(child)) : found(child),
           ),
           home: ColoredBox(
             color: const Color(0xFFFFFFFF),
@@ -87,8 +88,8 @@ class _Harness {
       ),
     );
     await tester.pumpAndSettle();
-    navigator.currentState!.push(
-      _routes[route]!(
+    navigator.state.push(
+      found(_routes[route])(
         (context) => ColoredBox(
           color: const Color(0xFFFFFFFF),
           child: page?.call(context) ?? _red(_photo, handle: true),
@@ -98,7 +99,7 @@ class _Harness {
     await tester.pumpAndSettle();
   }
 
-  bool get isOpen => navigator.currentState!.canPop();
+  bool get isOpen => navigator.state.canPop();
 
   /// Moves the finger by [delta] in small steps.
   Future<void> pull(TestGesture gesture, Offset delta) async {
@@ -115,10 +116,9 @@ class _Harness {
 
     for (var frame = 0; frame < 120; frame++) {
       await tester.pump(_frame);
-      final now = await area();
-      expect(now, isNotNull, reason: 'frame $frame');
+      final now = found(await area());
       expect(
-        (now!.center - last.center).distance,
+        (now.center - last.center).distance,
         lessThan(maxStep),
         reason: 'frame $frame: $last to $now',
       );
@@ -136,7 +136,7 @@ class _Harness {
 
     await tester.pumpAndSettle();
 
-    return (await area())!;
+    return found(await area());
   }
 }
 
@@ -155,7 +155,7 @@ void main() {
         await harness.pull(gesture, const Offset(40, 200));
 
         // Under the finger, smaller. The slop is not made up for.
-        final held = (await harness.area())!;
+        final held = found(await harness.area());
         expect(held.width, inExclusiveRange(150, 235));
         expect(held.height, moreOrLessEquals(held.width, epsilon: 2));
         expect(
@@ -177,7 +177,7 @@ void main() {
         await harness.pull(gesture, const Offset(20, 70));
         // Long enough to have no velocity.
         await tester.pump(const Duration(milliseconds: 200));
-        final held = (await harness.area())!;
+        final held = found(await harness.area());
         await gesture.up();
         expect(await harness.settle(held), _photo);
         expect(harness.isOpen, isTrue);
@@ -186,7 +186,7 @@ void main() {
         // It can be pulled again.
         final again = await tester.startGesture(_photo.center);
         await harness.pull(again, const Offset(0, 250));
-        final heldAgain = (await harness.area())!;
+        final heldAgain = found(await harness.area());
         await again.up();
         expect(await harness.settle(heldAgain), _tile);
         expect(harness.isOpen, isFalse);
@@ -200,12 +200,15 @@ void main() {
     final harness = _Harness(tester);
     await harness.open();
     await tester.flingFrom(_photo.center, const Offset(0, 80), 1500);
-    final before = (await harness.area())!;
+    final before = found(await harness.area());
     await tester.pump(_frame);
     await tester.pump(_frame);
     await tester.pump(_frame);
     // Still on its way down, though the tile is above.
-    expect((await harness.area())!.center.dy, greaterThan(before.center.dy));
+    expect(
+      found(await harness.area()).center.dy,
+      greaterThan(before.center.dy),
+    );
     await tester.pumpAndSettle();
     expect(harness.isOpen, isFalse);
     expect(await harness.area(), _tile);
@@ -240,7 +243,7 @@ void main() {
     await harness.open();
     final gesture = await tester.startGesture(_photo.center);
     await harness.pull(gesture, const Offset(0, 250));
-    final held = (await harness.area())!;
+    final held = found(await harness.area());
     await gesture.cancel();
     await harness.settle(held);
     expect(harness.observer.gestures, 0);
@@ -325,7 +328,7 @@ void main() {
 
     gesture = await tester.startGesture(_photo.center);
     await harness.pull(gesture, const Offset(0, 250));
-    final held = (await harness.area())!;
+    final held = found(await harness.area());
     await gesture.up();
     expect(await harness.settle(held), _tile);
     expect(harness.isOpen, isFalse);
@@ -416,7 +419,7 @@ void main() {
     for (var step = 0; step < 20; step++) {
       await gesture.moveBy(const Offset(-20, 0));
       await tester.pump(_frame);
-      final page = controller.page!;
+      final page = found(controller.page);
       final left = _photo.left + width * (1 - page);
       final area = await harness.area();
 
@@ -426,7 +429,7 @@ void main() {
           moreOrLessEquals(left, epsilon: 2),
           reason: 'step $step, page $page',
         );
-        expect(area!.top, _photo.top);
+        expect(found(area).top, _photo.top);
       }
     }
 
@@ -438,7 +441,7 @@ void main() {
 
     final pull = await tester.startGesture(_photo.center);
     await harness.pull(pull, const Offset(0, 250));
-    final held = (await harness.area())!;
+    final held = found(await harness.area());
     await pull.up();
     expect(await harness.settle(held), _tile);
     expect(
@@ -488,7 +491,7 @@ void main() {
         await harness.pull(gesture, const Offset(0, 200));
         await gesture.up();
       } else {
-        harness.navigator.currentState!.pop();
+        harness.navigator.state.pop();
       }
 
       for (var frame = 0; frame < 15; frame++) {
@@ -532,8 +535,8 @@ void main() {
     await harness.open();
     final gesture = await tester.startGesture(_photo.center);
     await harness.pull(gesture, const Offset(0, 200));
-    final held = (await harness.area())!;
-    harness.navigator.currentState!.pop();
+    final held = found(await harness.area());
+    harness.navigator.state.pop();
     await harness.settle(held);
     await gesture.moveBy(const Offset(0, 10));
     await gesture.up();

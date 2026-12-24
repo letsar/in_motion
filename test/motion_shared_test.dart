@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
+
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
   curve: Curves.linear,
@@ -169,7 +171,7 @@ void main() {
     }
 
     void pushDetail() {
-      navigator.currentState!.push(
+      navigator.state.push(
         route(
           Align(alignment: Alignment.bottomRight, child: _holder('detail')),
         ),
@@ -207,7 +209,7 @@ void main() {
       pushDetail();
       await tester.pumpAndSettle();
 
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
 
       expect(tester.getTopLeft(_thumbnail), const Offset(700, 550));

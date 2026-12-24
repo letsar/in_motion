@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
+
 const _frame = Duration(milliseconds: 16);
 const _count = 200;
 
@@ -161,11 +163,13 @@ bool _isPainted(WidgetTester tester, int id) {
 
 RenderMotion _motionOf(WidgetTester tester, int id) {
   // Even built ahead, out of the screen.
-  return find
-      .byKey(ValueKey('box $id'), skipOffstage: false)
-      .evaluate()
-      .single
-      .findAncestorRenderObjectOfType<RenderMotion>()!;
+  return found(
+    find
+        .byKey(ValueKey('box $id'), skipOffstage: false)
+        .evaluate()
+        .single
+        .findAncestorRenderObjectOfType<RenderMotion>(),
+  );
 }
 
 Future<void> _pumpFrames(WidgetTester tester, int count) async {
@@ -586,7 +590,7 @@ void main() {
     final goal = tester.getCenter(_box(9));
 
     for (var move = 1; move <= 20; move++) {
-      await gesture.moveTo(Offset.lerp(from, goal, move / 20)!);
+      await gesture.moveTo(from + (goal - from) * (move / 20));
       await tester.pump(_frame);
     }
 
@@ -658,7 +662,9 @@ void main() {
 
     Future<void> move(Offset from, Offset to) async {
       for (var step = 1; step <= 60; step++) {
-        await gesture.moveTo(Offset.lerp(from, to, math.min(1, step / 25))!);
+        await gesture.moveTo(
+          found(Offset.lerp(from, to, math.min(1, step / 25))),
+        );
         await tester.pump(_frame);
         final box = tester.renderObject<RenderBox>(_box(1));
         final shown = MatrixUtils.transformRect(

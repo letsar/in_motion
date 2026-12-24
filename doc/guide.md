@@ -97,11 +97,15 @@ class GrowThenMove extends MotionPath {
   @override
   Rect transform(Rect from, Rect to, double progress) {
     // Takes its new size in the first half, then travels.
-    final sized = from.topLeft & Size.lerp(from.size, to.size, progress * 2)!;
+    if (progress < 0.5) {
+      final growth = to.size - from.size as Offset;
 
-    return progress < 0.5
-        ? sized
-        : Rect.lerp(from.topLeft & to.size, to, progress * 2 - 1)!;
+      return from.topLeft & (from.size + growth * (progress * 2));
+    }
+
+    final way = to.topLeft - from.topLeft;
+
+    return (from.topLeft + way * (progress * 2 - 1)) & to.size;
   }
 }
 ```
@@ -409,11 +413,9 @@ Sets the `spec`, the `path` and the `transitionOnUserGestures` of the motions
 below it that do not set their own, in the whole app or a part of it:
 
 ```dart
-MaterialApp(
-  builder: (context, child) => MotionDefaults(
-    spec: const MotionSpec.route(otherwise: MotionSpec.spring(bounce: 0.2)),
-    child: child!,
-  ),
+MotionDefaults(
+  spec: const MotionSpec.route(otherwise: MotionSpec.spring(bounce: 0.2)),
+  child: MaterialApp(home: const HomePage()),
 )
 ```
 

@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
+
 const _frame = Duration(milliseconds: 16);
 
 /// Three pages of 800x600, with items 100 high at the top.
@@ -174,7 +176,7 @@ void main() {
     await gesture.moveTo(const Offset(400, 300));
     await gesture.moveTo(right);
     await _wait(tester, 700);
-    final page = _state(tester).controller.page!;
+    final page = found(_state(tester).controller.page);
     expect(page, inExclusiveRange(0, 1));
     await gesture.up();
     await tester.pumpAndSettle();

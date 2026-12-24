@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -71,7 +72,7 @@ class _Rows extends StatelessWidget {
               )
             : GridView.custom(
                 gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: columns!,
+                  crossAxisCount: found(columns),
                   mainAxisExtent: 100,
                 ),
                 childrenDelegate: delegate,

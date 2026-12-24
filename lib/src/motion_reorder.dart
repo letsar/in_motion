@@ -148,9 +148,24 @@ class MotionReorder<T extends Object> extends StatefulWidget {
 /// whatever its motion is doing.
 typedef _Slot = ({RenderMotion motion, Matrix4 transform, Rect rect});
 
-/// Where an item can go: to the place of the item [id], or after the last one
-/// of [zone].
-typedef _Target = ({Object? id, _MotionDropZoneState<Object>? zone});
+/// Where an item can go.
+sealed class _Target {
+  const _Target();
+}
+
+/// To the place of the item [id].
+final class _ItemPlace extends _Target {
+  const _ItemPlace(this.id);
+
+  final Object id;
+}
+
+/// After the last item of [zone].
+final class _ZoneEnd extends _Target {
+  const _ZoneEnd(this.zone);
+
+  final _MotionDropZoneState<Object> zone;
+}
 
 class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
     with TickerProviderStateMixin {
@@ -422,8 +437,9 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
       'the MotionReorder.',
     );
     final motion = _drag == null ? _slotOf(handle)?.motion : null;
+    final held = motion?._hold(pointer);
 
-    if (motion == null || !motion._hold(pointer)) {
+    if (motion == null || held == null) {
       return null;
     }
 
@@ -435,7 +451,7 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
       handle,
       motion,
       pointer,
-      motion._held!,
+      held,
       _raise(motion),
     );
     _scroller
@@ -593,7 +609,7 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
       return;
     }
 
-    if (target.id case final id?) {
+    if (target case _ItemPlace(:final id)) {
       _taken.update(id, (times) => times + 1, ifAbsent: () => 1);
       _takenAtRest.update(id, (times) => times + 1, ifAbsent: () => 1);
     }
@@ -606,10 +622,11 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
 
   /// Asks for the item [id] to be moved to [target].
   void _move(Object id, _Target target) {
-    if (target.zone case final zone?) {
-      zone._append(id);
-    } else {
-      widget.onMove(id as T, target.id! as T);
+    switch (target) {
+      case _ItemPlace(id: final targetId):
+        widget.onMove(id as T, targetId as T);
+      case _ZoneEnd(:final zone):
+        zone._append(id);
     }
 
     _refreshSemantics();
@@ -629,7 +646,7 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
         identical(zone, _MotionDropZoneScope.of(drag.handle.context))) {
       final id = _itemReachedBy(drag, zone);
 
-      return id == null ? null : (id: id, zone: null);
+      return id == null ? null : _ItemPlace(id);
     }
 
     if (_askedZone != null) {
@@ -707,9 +724,7 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
       }
     }
 
-    return isPastAll || nearest == null
-        ? (id: null, zone: zone)
-        : (id: nearest, zone: null);
+    return isPastAll || nearest == null ? _ZoneEnd(zone) : _ItemPlace(nearest);
   }
 
   bool _isIn(_MotionDragHandleState handle, _MotionDropZoneState<Object> zone) {
@@ -751,21 +766,12 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
     final own = _slotOf(drag.handle);
     // Out of sight, scrolled away faster than it could follow: it joins the
     // item under the pointer.
-    final frame = own == null
+    final center = own == null
         ? null
         : MatrixUtils.transformRect(
             own.transform,
             own.motion._pose.frameFor(own.motion.size),
-          );
-    // An item in hand may still be changing size, or be shown bigger. What it
-    // reaches depends on the size it has in layout.
-    final reach = own == null
-        ? null
-        : Rect.fromCenter(
-            center: frame!.center,
-            width: own.rect.width,
-            height: own.rect.height,
-          );
+          ).center;
     Object? target;
     var shortest = double.infinity;
 
@@ -779,16 +785,28 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
         continue;
       }
 
-      if (own != null && !_reaches(reach!, own.rect, slot.rect)) {
+      // An item in hand may still be changing size, or be shown bigger. What
+      // it reaches depends on the size it has in layout.
+      if (own != null &&
+          center != null &&
+          !_reaches(
+            Rect.fromCenter(
+              center: center,
+              width: own.rect.width,
+              height: own.rect.height,
+            ),
+            own.rect,
+            slot.rect,
+          )) {
         _taken.remove(id);
         continue;
       }
 
-      final distance = frame == null
+      final distance = center == null
           ? (slot.motion.localToGlobal(slot.motion.size.center(Offset.zero)) -
                     drag.pointer)
                 .distanceSquared
-          : (slot.rect.center - frame.center).distanceSquared;
+          : (slot.rect.center - center).distanceSquared;
 
       if (distance < shortest &&
           (_taken[id] ?? 0) < _maxTimes &&
@@ -902,11 +920,11 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
           : _slotOf(other)?.rect;
       final gap = rect == null ? null : _gapTo(own, rect, direction);
 
-      if (gap == null) {
+      if (rect == null || gap == null) {
         continue;
       }
 
-      final distance = (rect!.center - own.center).distanceSquared;
+      final distance = (rect.center - own.center).distanceSquared;
 
       if (distance < shortest) {
         shortest = distance;
@@ -933,10 +951,10 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
 
     if (zone != null &&
         (item == null || (!_isIn(item, zone) && zoneGap < itemGap))) {
-      return (id: null, zone: zone);
+      return _ZoneEnd(zone);
     }
 
-    return item == null ? null : (id: item.widget.id, zone: null);
+    return item == null ? null : _ItemPlace(item.widget.id);
   }
 
   /// How far [other] is from [own] in [direction], or null when it is not

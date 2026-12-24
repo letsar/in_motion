@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _duration = Duration(milliseconds: 400);
@@ -50,7 +51,7 @@ Future<NavigatorState> _open(
     ),
   );
   await tester.pump();
-  navigator.currentState!.push(
+  navigator.state.push(
     PageRouteBuilder<void>(
       transitionDuration: _duration,
       reverseTransitionDuration: _duration,
@@ -71,7 +72,7 @@ Future<NavigatorState> _open(
   await tester.pump();
   await tester.pump(_frame);
 
-  return navigator.currentState!;
+  return navigator.state;
 }
 
 /// Pumps frames until [finder] has [end] as size, and checks that it is laid
@@ -134,7 +135,7 @@ void main() {
 
     for (var frame = 0; frame < 15; frame++) {
       await tester.pump(_frame);
-      final area = (await colorArea(tester, boundary, blue))!;
+      final area = found(await colorArea(tester, boundary, blue));
       final size = tester.getSize(find.byKey(const ValueKey('shuttle')).last);
 
       expect(size.width, moreOrLessEquals(area.width, epsilon: 1.5));

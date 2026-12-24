@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _linear = MotionSpec.curve(
@@ -88,7 +89,7 @@ Future<GlobalKey<NavigatorState>> _open(
       child: MaterialApp(
         navigatorKey: navigator,
         builder: (context, child) => MotionScope(
-          child: MotionDefaults(spec: spec, child: child!),
+          child: MotionDefaults(spec: spec, child: found(child)),
         ),
         home: Align(
           alignment: Alignment.topLeft,
@@ -97,7 +98,7 @@ Future<GlobalKey<NavigatorState>> _open(
       ),
     ),
   );
-  navigator.currentState!.push(
+  navigator.state.push(
     MaterialPageRoute<void>(
       builder: (context) {
         return Align(
@@ -142,7 +143,7 @@ void main() {
     expect(await colorArea(tester, boundary, blue), isNull);
     expect(await redArea(tester, boundary), _restingAt(_bottomRight));
 
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await _toHalfway(tester);
 
     expect(
@@ -194,7 +195,7 @@ void main() {
     expect(going.animation.value, 1);
     expect(going.animation.status, AnimationStatus.completed);
 
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await tester.pump();
     await tester.pump(_frame);
     await tester.pump(_frame);
@@ -243,7 +244,7 @@ void main() {
           navigatorKey: navigator,
           builder: (context, child) {
             return MotionScope(
-              child: MotionDefaults(spec: _linear, child: child!),
+              child: MotionDefaults(spec: _linear, child: found(child)),
             );
           },
           home: Align(
@@ -253,7 +254,7 @@ void main() {
         ),
       ),
     );
-    navigator.currentState!.push(
+    navigator.state.push(
       MaterialPageRoute<void>(
         builder: (context) {
           return Align(
@@ -282,10 +283,10 @@ void main() {
 
     // On the way back, the shuttle is built by the square, and has to fill
     // a frame that starts wide.
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await _toHalfway(tester);
-    final frame = (await colorArea(tester, boundary, blue))!;
-    final mark = (await colorArea(tester, boundary, green))!;
+    final frame = found(await colorArea(tester, boundary, blue));
+    final mark = found(await colorArea(tester, boundary, green));
 
     expect(frame.width / frame.height, greaterThan(1.5));
     expect(mark.size, const Size(10, 10));
@@ -320,11 +321,11 @@ void main() {
       },
     );
     await _toHalfway(tester);
-    final frame = (await colorArea(tester, boundary, blue))!;
+    final frame = found(await colorArea(tester, boundary, blue));
     final mark = await colorArea(tester, boundary, green);
 
     expect(mark, isNotNull);
-    expect(mark!.top, closeTo(frame.bottom, 1));
+    expect(found(mark).top, closeTo(frame.bottom, 1));
 
     await tester.pumpAndSettle();
   });
@@ -369,7 +370,7 @@ void main() {
           ),
         );
         await tester.pumpAndSettle();
-        navigator.currentState!.push(
+        navigator.state.push(
           PageRouteBuilder<void>(
             pageBuilder: (context, _, _) => Motion(
               tag: 'element',
@@ -442,7 +443,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      navigator.currentState!.push(
+      navigator.state.push(
         PageRouteBuilder<void>(
           opaque: false,
           transitionDuration: const Duration(milliseconds: 400),
@@ -459,7 +460,7 @@ void main() {
       await tester.pump();
       showsBelow.value = false;
       await tester.pump(const Duration(milliseconds: 240));
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
       await tester.pump(_frame);
       await tester.pump(_frame);
@@ -488,7 +489,7 @@ void main() {
       final navigator = await _open(tester, boundary, onDetail: _blueShuttle);
       await tester.pumpAndSettle();
 
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
 
       // The page below comes back on screen: until it is in the scene, the
@@ -541,8 +542,8 @@ void main() {
 
         for (var frame = 0; frame < 5; frame++) {
           await tester.pump(const Duration(milliseconds: 30));
-          final area = (await colorArea(tester, boundary, blue))!;
-          final mark = (await colorArea(tester, boundary, green))!;
+          final area = found(await colorArea(tester, boundary, blue));
+          final mark = found(await colorArea(tester, boundary, green));
           final shown = (mark.left - area.left) / (area.width - 10);
 
           expect(shown, closeTo(area.left / _bottomRight.dx, 0.02));
@@ -665,7 +666,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await tester.pump();
     await tester.pump(_frame);
 
@@ -716,7 +717,7 @@ void main() {
         ),
       );
       await tester.pump();
-      navigator.currentState!.push(
+      navigator.state.push(
         MaterialPageRoute<void>(
           builder: (context) {
             return Align(
@@ -747,15 +748,15 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      var last = (await colorArea(tester, boundary, blue))!;
-      navigator.currentState!.pop();
+      var last = found(await colorArea(tester, boundary, blue));
+      navigator.state.pop();
       var marks = 0;
 
       // The element is blue whatever shows it: from one frame to the next, it
       // neither vanishes nor jumps.
       for (var frame = 0; frame < 12; frame++) {
         await tester.pump(const Duration(milliseconds: 4));
-        final area = (await colorArea(tester, boundary, blue))!;
+        final area = found(await colorArea(tester, boundary, blue));
 
         expect((area.topLeft - last.topLeft).distance, lessThan(40));
         expect((area.width - last.width).abs(), lessThan(20));
@@ -794,7 +795,7 @@ void main() {
         home: Align(alignment: Alignment.topLeft, child: holder(50)),
       ),
     );
-    navigator.currentState!.push(
+    navigator.state.push(
       CupertinoPageRoute<void>(
         builder: (context) => Center(child: holder(200)),
       ),

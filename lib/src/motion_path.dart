@@ -54,12 +54,23 @@ abstract class MotionPath {
   Rect transform(Rect from, Rect to, double progress);
 }
 
+/// The value at [t] of the way from [a] to [b]: what `lerpDouble` does, for
+/// numbers that are never null.
+double _lerp(double a, double b, double t) {
+  return a == b ? a : a * (1 - t) + b * t;
+}
+
 class _StraightMotionPath extends MotionPath {
   const _StraightMotionPath();
 
   @override
   Rect transform(Rect from, Rect to, double progress) {
-    return Rect.lerp(from, to, progress)!;
+    return Rect.fromLTRB(
+      _lerp(from.left, to.left, progress),
+      _lerp(from.top, to.top, progress),
+      _lerp(from.right, to.right, progress),
+      _lerp(from.bottom, to.bottom, progress),
+    );
   }
 
   @override
@@ -97,8 +108,8 @@ final class _ArcMotionPath extends MotionPath {
   Rect transform(Rect from, Rect to, double progress) {
     return Rect.fromCenter(
       center: _along(from.center, to.center, progress),
-      width: ui.lerpDouble(from.width, to.width, progress)!,
-      height: ui.lerpDouble(from.height, to.height, progress)!,
+      width: _lerp(from.width, to.width, progress),
+      height: _lerp(from.height, to.height, progress),
     );
   }
 
@@ -195,7 +206,7 @@ Offset _pointArc(Offset begin, Offset end, double t) {
   final deltaY = delta.dy.abs();
 
   if (deltaX <= _onAxisDelta || deltaY <= _onAxisDelta) {
-    return Offset.lerp(begin, end, t)!;
+    return Offset(_lerp(begin.dx, end.dx, t), _lerp(begin.dy, end.dy, t));
   }
 
   final distance = delta.distance;

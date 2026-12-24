@@ -4,6 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _linear = MotionSpec.curve(
@@ -52,7 +53,7 @@ void main() {
               pageBuilder: (_, _, _) => ValueListenableBuilder(
                 valueListenable: on,
                 builder: (_, value, child) =>
-                    MotionMode(enabled: value, child: child!),
+                    MotionMode(enabled: value, child: found(child)),
                 child: _holder(Alignment.bottomRight),
               ),
             ),

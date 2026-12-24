@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 import '../widgets/slow_motion.dart';
 
@@ -169,12 +170,13 @@ class _Room extends StatelessWidget {
     ];
   }
 
-  Map<int, Rect> _places(Size size) {
+  /// The place of each of the [people], in their order.
+  List<Rect> _places(Size size) {
     final room = Offset.zero & size;
     final forward = this.forward;
 
     if (forward == null || people.length < 2) {
-      return Map.fromIterables(people, _share(room, people.length));
+      return _share(room, people.length);
     }
 
     final others = [
@@ -187,16 +189,21 @@ class _Room extends StatelessWidget {
     final columns = (others.length / rows).ceil();
     final width = math.min(size.width / columns, 120.0);
 
-    return {
-      forward: Rect.fromLTWH(0, 0, size.width, size.height - strip),
-      for (final (index, id) in others.indexed)
-        id: Rect.fromLTWH(
-          index % columns * width,
-          size.height - strip + index ~/ columns * strip / rows,
-          width,
-          strip / rows,
-        ),
-    };
+    Rect inStrip(int index) {
+      return Rect.fromLTWH(
+        index % columns * width,
+        size.height - strip + index ~/ columns * strip / rows,
+        width,
+        strip / rows,
+      );
+    }
+
+    return [
+      for (final id in people)
+        id == forward
+            ? Rect.fromLTWH(0, 0, size.width, size.height - strip)
+            : inStrip(others.indexOf(id)),
+    ];
   }
 
   @override
@@ -212,7 +219,7 @@ class _Room extends StatelessWidget {
               for (final (index, child) in children.indexed)
                 Positioned.fromRect(
                   key: ValueKey(people[index]),
-                  rect: places[people[index]]!.deflate(_gap / 2),
+                  rect: places[index].deflate(_gap / 2),
                   child: child,
                 ),
             ],
@@ -275,10 +282,7 @@ class _Video extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-            Color.lerp(color, Colors.black, 0.25)!,
-            Color.lerp(color, Colors.black, 0.6)!,
-          ],
+          colors: [color.mix(Colors.black, 0.25), color.mix(Colors.black, 0.6)],
         ),
       ),
       child: Stack(

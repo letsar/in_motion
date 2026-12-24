@@ -2,6 +2,8 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'color_mix.dart';
+
 /// What a [Scenery] shows.
 enum Place { mountains, sea, city, forest, dunes }
 
@@ -104,7 +106,7 @@ class SceneryPainter extends CustomPainter {
 
   /// The colour of a [layer], from 0, the furthest, lost in the haze, to 3.
   Color _colorOf(int layer, Color haze) {
-    return Color.lerp(haze, scenery.ground, 0.42 + layer * 0.193)!;
+    return haze.mix(scenery.ground, 0.42 + layer * 0.193);
   }
 
   /// What tells a [layer] apart: always the same, whatever the others draw as
@@ -197,7 +199,7 @@ class SceneryPainter extends CustomPainter {
             LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [color, Color.lerp(color, haze, 0.35)!],
+              colors: [color, color.mix(haze, 0.35)],
             ).createShader(
               Rect.fromLTWH(0, base - height, size.width, size.height * 0.3),
             ),
@@ -213,7 +215,7 @@ class SceneryPainter extends CustomPainter {
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color.lerp(haze, scenery.ground, 0.35)!, scenery.ground],
+          colors: [haze.mix(scenery.ground, 0.35), scenery.ground],
         ).createShader(sea),
     );
 
@@ -245,8 +247,7 @@ class SceneryPainter extends CustomPainter {
       size.width * (0.72 - 0.12 * time),
       top + size.height * 0.05,
     );
-    final paint = Paint()
-      ..color = Color.lerp(scenery.ground, Colors.black, .4)!;
+    final paint = Paint()..color = scenery.ground.mix(Colors.black, .4);
     canvas
       ..drawPath(
         Path()

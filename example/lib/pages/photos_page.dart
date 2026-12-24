@@ -1,6 +1,7 @@
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 
 /// Photos that open full screen, turn like pages, and are pulled down to go
@@ -131,8 +132,8 @@ class _LandscapePainter extends CustomPainter {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(color, Colors.black, 0.3)!,
-              Color.lerp(color, Colors.white, 0.6)!,
+              color.mix(Colors.black, 0.3),
+              color.mix(Colors.white, 0.6),
             ],
           ).createShader(sky),
       )
@@ -159,7 +160,7 @@ class _LandscapePainter extends CustomPainter {
           ..lineTo(size.width, size.height)
           ..lineTo(0, size.height)
           ..close(),
-        Paint()..color = Color.lerp(color, Colors.black, 0.35 + index * 0.18)!,
+        Paint()..color = color.mix(Colors.black, 0.35 + index * 0.18),
       );
     }
 

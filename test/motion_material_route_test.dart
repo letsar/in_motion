@@ -1,11 +1,12 @@
 import 'dart:ui' as ui;
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:in_motion/in_motion.dart';
+
+import 'support/found.dart';
 
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
@@ -35,9 +36,10 @@ Widget _holder({
 /// is on screen, whichever widget shows it and whatever its page is doing.
 Future<Rect?> _redArea(WidgetTester tester, GlobalKey boundary) {
   return tester.runAsync(() async {
-    final render = boundary.currentContext!.findRenderObject()!;
-    final image = await (render as RenderRepaintBoundary).toImage();
-    final bytes = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final image = await boundaryOf(boundary).toImage();
+    final bytes = found(
+      await image.toByteData(format: ui.ImageByteFormat.rawRgba),
+    );
     var left = image.width;
     var top = image.height;
     var right = -1;
@@ -47,7 +49,7 @@ Future<Rect?> _redArea(WidgetTester tester, GlobalKey boundary) {
       for (var x = 0; x < image.width; x++) {
         final index = (y * image.width + x) * 4;
         final isRed =
-            bytes!.getUint8(index) > 200 &&
+            bytes.getUint8(index) > 200 &&
             bytes.getUint8(index + 1) < 60 &&
             bytes.getUint8(index + 2) < 60;
 
@@ -101,7 +103,7 @@ void main() {
             navigatorKey: navigator,
             builder: (context, child) {
               return MotionScope(
-                child: MotionDefaults(spec: _linear, child: child!),
+                child: MotionDefaults(spec: _linear, child: found(child)),
               );
             },
             home: Align(alignment: Alignment.topLeft, child: _holder()),
@@ -109,7 +111,7 @@ void main() {
         ),
       );
 
-      navigator.currentState!.push(
+      navigator.state.push(
         MaterialPageRoute<void>(
           builder: (context) {
             return Align(alignment: Alignment.bottomRight, child: _holder());
@@ -129,7 +131,7 @@ void main() {
         const Rect.fromLTWH(700, 550, 100, 50),
       );
 
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
       await tester.pump(_frame);
       await tester.pump(_halfway);
@@ -176,14 +178,14 @@ void main() {
             navigatorKey: navigator,
             builder: (context, child) {
               return MotionScope(
-                child: MotionDefaults(spec: spec, child: child!),
+                child: MotionDefaults(spec: spec, child: found(child)),
               );
             },
             home: Align(alignment: Alignment.topLeft, child: _holder()),
           ),
         ),
       );
-      navigator.currentState!.push(
+      navigator.state.push(
         page(Align(alignment: Alignment.bottomRight, child: _holder())),
       );
       // The new page is built offstage first: it takes over on the next one.
@@ -198,7 +200,7 @@ void main() {
       await open(tester, boundary);
 
       await tester.pump(const Duration(milliseconds: 184));
-      final halfway = (await _redArea(tester, boundary))!;
+      final halfway = found(await _redArea(tester, boundary));
 
       expect(halfway, _isOnTheWay);
       expect(halfway.left / 700, closeTo(0.5, 0.1));
@@ -217,10 +219,10 @@ void main() {
       final navigator = await open(tester, boundary);
       await tester.pumpAndSettle();
 
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 200));
-      final halfway = (await _redArea(tester, boundary))!;
+      final halfway = found(await _redArea(tester, boundary));
 
       expect(halfway, _isOnTheWay);
       expect(halfway.left / 700, closeTo(0.5, 0.1));
@@ -241,14 +243,14 @@ void main() {
       final navigator = await open(tester, boundary);
 
       await tester.pump(const Duration(milliseconds: 184));
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
-      final turning = (await _redArea(tester, boundary))!;
+      final turning = found(await _redArea(tester, boundary));
 
       expect(turning, _isOnTheWay);
 
       await tester.pump(const Duration(milliseconds: 100));
-      final back = (await _redArea(tester, boundary))!;
+      final back = found(await _redArea(tester, boundary));
 
       expect(back.left, lessThan(turning.left));
 
@@ -272,13 +274,13 @@ void main() {
           navigatorKey: navigator,
           builder: (context, child) {
             return MotionScope(
-              child: MotionDefaults(spec: spec, child: child!),
+              child: MotionDefaults(spec: spec, child: found(child)),
             );
           },
           home: const SizedBox(),
         ),
       );
-      navigator.currentState!.push(
+      navigator.state.push(
         page(
           Align(
             alignment: Alignment.topLeft,
@@ -365,7 +367,7 @@ void main() {
           navigatorKey: navigator,
           builder: (context, child) {
             return MotionScope(
-              child: MotionDefaults(spec: _linear, child: child!),
+              child: MotionDefaults(spec: _linear, child: found(child)),
             );
           },
           home: Align(
@@ -376,7 +378,7 @@ void main() {
       ),
     );
 
-    navigator.currentState!.push(
+    navigator.state.push(
       MaterialPageRoute<void>(
         builder: (context) {
           return Align(
@@ -389,7 +391,7 @@ void main() {
     await tester.pump();
     await tester.pump(_frame);
     await tester.pump(_halfway);
-    final onTheWay = (await _redArea(tester, boundary))!;
+    final onTheWay = found(await _redArea(tester, boundary));
 
     expect(onTheWay.width, inExclusiveRange(110, 190));
     expect(
@@ -408,7 +410,7 @@ void main() {
       const Rect.fromLTWH(600, 500, 200, 100),
     );
 
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await tester.pumpAndSettle();
 
     expect(
@@ -440,7 +442,7 @@ void main() {
                 child: MotionDefaults(
                   spec: _linear,
                   transitionOnUserGestures: travels,
-                  child: child!,
+                  child: found(child),
                 ),
               );
             },
@@ -451,7 +453,7 @@ void main() {
           ),
         ),
       );
-      navigator.currentState!.push(
+      navigator.state.push(
         MaterialPageRoute<void>(
           builder: (context) {
             return Align(
@@ -476,13 +478,13 @@ void main() {
 
       await gesture.moveBy(const Offset(150, 0));
       await tester.pump();
-      final early = (await _redArea(tester, boundary))!;
+      final early = found(await _redArea(tester, boundary));
 
       expect(early, _isOnTheWay);
 
       await gesture.moveBy(const Offset(300, 0));
       await tester.pump();
-      final later = (await _redArea(tester, boundary))!;
+      final later = found(await _redArea(tester, boundary));
 
       expect(later, _isOnTheWay);
       expect(later.left, lessThan(early.left - 100));
@@ -495,7 +497,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(navigator.currentState!.canPop(), isFalse);
+      expect(navigator.state.canPop(), isFalse);
       expect(
         await _redArea(tester, boundary),
         const Rect.fromLTWH(0, 0, 100, 50),
@@ -516,7 +518,7 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(navigator.currentState!.canPop(), isTrue);
+      expect(navigator.state.canPop(), isTrue);
       expect(
         await _redArea(tester, boundary),
         const Rect.fromLTWH(700, 550, 100, 50),
@@ -556,7 +558,7 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(navigator.currentState!.canPop(), isFalse);
+      expect(navigator.state.canPop(), isFalse);
       expect(
         await _redArea(tester, boundary),
         const Rect.fromLTWH(0, 0, 100, 50),
@@ -602,14 +604,14 @@ void main() {
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(navigator.currentState!.canPop(), isTrue);
+      expect(navigator.state.canPop(), isTrue);
       expect(
         await _redArea(tester, boundary),
         const Rect.fromLTWH(700, 550, 100, 50),
       );
 
       // The element still flies back when the route is popped otherwise.
-      navigator.currentState!.pop();
+      navigator.state.pop();
       await tester.pump();
       await tester.pump(_halfway);
 
@@ -670,7 +672,7 @@ void main() {
                   child: MotionDefaults(
                     spec: _linear,
                     transitionOnUserGestures: travels,
-                    child: child!,
+                    child: found(child),
                   ),
                 );
               },
@@ -678,7 +680,7 @@ void main() {
             ),
           ),
         );
-        navigator.currentState!.push(
+        navigator.state.push(
           MaterialPageRoute<void>(
             builder: (context) {
               return Align(alignment: Alignment.bottomRight, child: _holder());
@@ -691,10 +693,10 @@ void main() {
         await tester.pump();
         await send(tester, 'updateBackGestureProgress', event(0.3));
         await tester.pump();
-        final early = (await _redArea(tester, boundary))!;
+        final early = found(await _redArea(tester, boundary));
         await send(tester, 'updateBackGestureProgress', event(0.8));
         await tester.pump();
-        final later = (await _redArea(tester, boundary))!;
+        final later = found(await _redArea(tester, boundary));
 
         expect(early, _isOnTheWay);
         expect(later, _isOnTheWay);
@@ -703,7 +705,7 @@ void main() {
         await send(tester, 'commitBackGesture');
         await tester.pumpAndSettle();
 
-        expect(navigator.currentState!.canPop(), isFalse);
+        expect(navigator.state.canPop(), isFalse);
         expect(
           await _redArea(tester, boundary),
           const Rect.fromLTWH(0, 0, 100, 50),

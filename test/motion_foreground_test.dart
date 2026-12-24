@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'support/found.dart';
 import 'support/red_area.dart';
 
 const _frame = Duration(milliseconds: 16);
@@ -174,7 +175,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(await colorArea(tester, boundary, _green), place);
-    navigator.currentState!.push(_route(_page([_element(_end)])));
+    navigator.state.push(_route(_page([_element(_end)])));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 150));
 
@@ -189,7 +190,7 @@ void main() {
     }
 
     await tester.pumpAndSettle();
-    navigator.currentState!.pop();
+    navigator.state.pop();
     await tester.pump();
 
     for (var frame = 0; frame < 7; frame++) {
@@ -213,7 +214,7 @@ void main() {
       _app(boundary, _page([_element(_start)]), navigator: navigator),
     );
     await tester.pumpAndSettle();
-    navigator.currentState!.push(
+    navigator.state.push(
       _route(
         _page([_front(), _element(_end)]),
         // Still faint when the element is over it.
@@ -251,7 +252,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    nested.currentState!.push(_route(_page([_element(_end)])));
+    nested.state.push(_route(_page([_element(_end)])));
 
     for (final way in ['in', 'out']) {
       for (var frame = 0; frame < 24; frame++) {
@@ -266,7 +267,7 @@ void main() {
       await tester.pumpAndSettle();
 
       if (way == 'in') {
-        nested.currentState!.pop();
+        nested.state.pop();
       }
     }
   });

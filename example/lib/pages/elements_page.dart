@@ -4,6 +4,7 @@ import 'package:in_motion/in_motion.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/color_mix.dart';
 import '../widgets/demo_scaffold.dart';
 
 enum _Family {
@@ -198,7 +199,11 @@ class _ElementsPageState extends State<ElementsPage> {
   }
 
   void _step(int by) {
-    _show(_elements[(_open!.number - 1 + by) % _elements.length], steps: true);
+    final open = _open;
+
+    if (open != null) {
+      _show(_elements[(open.number - 1 + by) % _elements.length], steps: true);
+    }
   }
 
   /// The transition of a card: it comes in at once, and fades away.
@@ -576,33 +581,34 @@ class _Arrangement extends StatelessWidget {
                     child: _FamilyLabel(family: family),
                   ),
                 for (final element in _elements)
-                  Positioned.fromRect(
-                    key: ValueKey(element),
-                    rect: places[element]!,
-                    child: GestureDetector(
-                      onTap: () => onTap(element),
-                      child: Motion(
-                        tag: element,
-                        enabled: travels,
-                        borderRadius: BorderRadius.circular(
-                          _ElementTile.radius,
-                        ),
-                        // They swirl.
-                        path: const MotionPath.arc(bend: 0.25),
-                        spec: MotionSpec.spring(
-                          duration: Duration(
-                            milliseconds: staggered
-                                ? 450 + element.number * 4
-                                : 260,
+                  if (places[element] case final place?)
+                    Positioned.fromRect(
+                      key: ValueKey(element),
+                      rect: place,
+                      child: GestureDetector(
+                        onTap: () => onTap(element),
+                        child: Motion(
+                          tag: element,
+                          enabled: travels,
+                          borderRadius: BorderRadius.circular(
+                            _ElementTile.radius,
                           ),
-                        ),
-                        child: _ElementTile(
-                          element: element,
-                          lit: lit == null || lit == element.family,
+                          // They swirl.
+                          path: const MotionPath.arc(bend: 0.25),
+                          spec: MotionSpec.spring(
+                            duration: Duration(
+                              milliseconds: staggered
+                                  ? 450 + element.number * 4
+                                  : 260,
+                            ),
+                          ),
+                          child: _ElementTile(
+                            element: element,
+                            lit: lit == null || lit == element.family,
+                          ),
                         ),
                       ),
                     ),
-                  ),
               ],
             ),
           ),
@@ -640,8 +646,8 @@ Gradient _gradientOf(_Family family) {
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [
-      Color.lerp(family.color, Colors.white, 0.12)!,
-      Color.lerp(family.color, const Color(0xFF0A0D18), 0.45)!,
+      family.color.mix(Colors.white, 0.12),
+      family.color.mix(const Color(0xFF0A0D18), 0.45),
     ],
   );
 }
@@ -697,14 +703,15 @@ class _TravellingCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final card = _ElementCard(element: element);
+
     return ValueListenableBuilder(
       valueListenable: current,
-      child: _ElementCard(element: element),
-      builder: (context, current, child) {
+      builder: (context, current, _) {
         return Motion(
           tag: current == null || current == element ? element : null,
           borderRadius: BorderRadius.circular(32),
-          child: child!,
+          child: card,
         );
       },
     );

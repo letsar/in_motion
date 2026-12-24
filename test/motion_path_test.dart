@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:in_motion/in_motion.dart';
 import 'package:material_ui/material_ui.dart' show MaterialRectArcTween;
 
+import 'support/found.dart';
+
 const _linear = MotionSpec.curve(
   duration: Duration(milliseconds: 200),
   curve: Curves.linear,
@@ -51,8 +53,8 @@ class _AcrossThenDown extends MotionPath {
   Rect transform(Rect from, Rect to, double progress) {
     final corner = Offset(to.left, from.top);
     final topLeft = progress < 0.5
-        ? Offset.lerp(from.topLeft, corner, 2 * progress)!
-        : Offset.lerp(corner, to.topLeft, 2 * progress - 1)!;
+        ? found(Offset.lerp(from.topLeft, corner, 2 * progress))
+        : found(Offset.lerp(corner, to.topLeft, 2 * progress - 1));
 
     return topLeft & to.size;
   }
@@ -93,7 +95,7 @@ void main() {
       final halfway = arc.transform(from, to, 0.5);
 
       expect(halfway.size, const Size(100, 75));
-      expect(halfway.center, isNot(Rect.lerp(from, to, 0.5)!.center));
+      expect(halfway.center, isNot(found(Rect.lerp(from, to, 0.5)).center));
     });
 
     test('is the same arc both ways', () {
