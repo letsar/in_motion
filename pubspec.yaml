@@ -1,0 +1,31 @@
+name: in_motion
+description: >-
+  Automatic layout animations: widgets travel to their new place when layout
+  moves them, animate in and out, reorder, and fly between routes like a Hero.
+version: 0.1.0
+repository: https://github.com/letsar/in_motion
+issue_tracker: https://github.com/letsar/in_motion/issues
+funding:
+  - https://github.com/sponsors/letsar
+  - https://www.buymeacoffee.com/romainrastel
+topics:
+  - animation
+  - hero
+  - layout
+  - reorderable
+  - transition
+
+environment:
+  sdk: ^3.8.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  material_ui: ^1.1.0
+  cupertino_ui: ^1.1.8
