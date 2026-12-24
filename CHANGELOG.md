@@ -1,3 +1,7 @@
+## 0.1.1
+
+- Fixes the images and the links of the README on pub.dev.
+
 ## 0.1.0
 
 - `Motion`: animates a child to its new place when layout moves it, and

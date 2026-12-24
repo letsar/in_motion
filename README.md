@@ -1,6 +1,6 @@
 # in_motion
 
-![The same tiles shuffled, resized and wrapped anew: they jump without Motion, and travel with it](doc/comparison.gif)
+![The same tiles shuffled, resized and wrapped anew: they jump without Motion, and travel with it](https://raw.githubusercontent.com/letsar/in_motion/main/doc/comparison.gif)
 
 [![Pub version](https://img.shields.io/pub/v/in_motion?color=2A9D8F)](https://pub.dev/packages/in_motion) [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-E76F51)][sponsor]
 
@@ -8,7 +8,7 @@
 
 | Rearrange | Drag | Open and close | Send flying |
 | :---: | :---: | :---: | :---: |
-| ![A grid is shuffled, then becomes a list](doc/rearrange.gif) | ![A row is dragged to another place](doc/drag.gif) | ![A tile opens into a page, then is pulled closed](doc/open.gif) | ![Tiles fly into a cart](doc/fly.gif) |
+| ![A grid is shuffled, then becomes a list](https://raw.githubusercontent.com/letsar/in_motion/main/doc/rearrange.gif) | ![A row is dragged to another place](https://raw.githubusercontent.com/letsar/in_motion/main/doc/drag.gif) | ![A tile opens into a page, then is pulled closed](https://raw.githubusercontent.com/letsar/in_motion/main/doc/open.gif) | ![Tiles fly into a cart](https://raw.githubusercontent.com/letsar/in_motion/main/doc/fly.gif) |
 
 - **Works in any layout**: `Row`, `Wrap`, grids, slivers, lazy lists, and between pages.
 - **Interruptible**: a change during a motion redirects it from where the widget is, and springs keep their velocity.
@@ -71,7 +71,7 @@ Motion(
 ```
 
 - `spec` sets the pace: a spring, or a duration and a curve with `MotionSpec.curve`.
-- `path` sets the way: a straight line by default, an arc, or [a path of your own](doc/guide.md#paths).
+- `path` sets the way: a straight line by default, an arc, or [a path of your own](https://github.com/letsar/in_motion/blob/main/doc/guide.md#paths).
 - `resize` sets how a new size is reached:
 
 | `MotionResize` | On the way | Good for |
@@ -127,7 +127,7 @@ Motion(tag: photo.id, child: FullPhoto(photo))
 
 The two widgets do not have to look alike: their contents fade into one another while the frame grows. To show something else on the way, use `flightShuttleBuilder`. To fill the empty place, use `placeholderBuilder`.
 
-Tags are shared by the whole app. If several tabs use the same ones, put a `MotionScope` around each tab. [More about tags](doc/guide.md#tags).
+Tags are shared by the whole app. If several tabs use the same ones, put a `MotionScope` around each tab. [More about tags](https://github.com/letsar/in_motion/blob/main/doc/guide.md#tags).
 
 ## Drag to reorder
 
@@ -153,7 +153,7 @@ MotionReorder<int>(
 
 `onMove` is called each time the item reaches a new place, so save the order in `onDragEnd`. Auto-scroll near the edges and screen readers are handled for you. In a scroll view, give the handles a `delay` so that short drags still scroll.
 
-For a board with several columns, see [`MotionDropZone`](doc/guide.md#motionreorder).
+For a board with several columns, see [`MotionDropZone`](https://github.com/letsar/in_motion/blob/main/doc/guide.md#motionreorder).
 
 ## Pull down to close
 
@@ -185,14 +185,14 @@ MotionDefaults(
 
 ## Go further
 
-- [The complete guide](doc/guide.md): every widget in detail, performance and accessibility.
-- [Known limitations](doc/guide.md#limitations), worth a look if something does not move as you expect.
-- Coming from [`Hero` or `OpenContainer`](doc/guide.md#coming-from-hero-and-opencontainer), or from [`local_hero`](doc/guide.md#coming-from-local_hero)?
+- [The complete guide](https://github.com/letsar/in_motion/blob/main/doc/guide.md): every widget in detail, performance and accessibility.
+- [Known limitations](https://github.com/letsar/in_motion/blob/main/doc/guide.md#limitations), worth a look if something does not move as you expect.
+- Coming from [`Hero` or `OpenContainer`](https://github.com/letsar/in_motion/blob/main/doc/guide.md#coming-from-hero-and-opencontainer), or from [`local_hero`](https://github.com/letsar/in_motion/blob/main/doc/guide.md#coming-from-local_hero)?
 - [The example app](https://github.com/letsar/in_motion/tree/main/example), with one page per use.
 
 How far can it go? Here are 400 dots, each one in its own `Motion`:
 
-<img src="doc/formations_small.gif" width="320" alt="400 dots that form a sphere, a heart, a galaxy, a flower, a wave and a grid in turn">
+<img src="https://raw.githubusercontent.com/letsar/in_motion/main/doc/formations_small.gif" width="320" alt="400 dots that form a sphere, a heart, a galaxy, a flower, a wave and a grid in turn">
 
 ## Support this package
 
