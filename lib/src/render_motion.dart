@@ -792,6 +792,8 @@ class RenderMotion extends RenderProxyBox {
   /// Reads where layout puts this motion, and tells what changed since the
   /// previous scene. Null when there is nothing to compare it with.
   ({Offset moved, Size from, bool sameParent})? _measure() {
+    // Before anything is remembered: it looks at how the siblings moved.
+    final correction = _listEdge?.correctionInScene() ?? Offset.zero;
     final (:origin, :position) = _computeLayoutPosition(this);
     final lastPosition = _lastPosition;
     final lastSize = _lastSize;
@@ -810,10 +812,28 @@ class RenderMotion extends RenderProxyBox {
     }
 
     return (
-      moved: position - lastPosition,
+      moved: position - lastPosition - correction,
       from: lastSize,
       sameParent: sameParent,
     );
+  }
+
+  /// How far layout moved this motion since the previous scene, before
+  /// [_measure] is called in this one. Null when there is nothing to compare its
+  /// place with.
+  Offset? get _shiftSinceLastScene {
+    final lastPosition = _lastPosition;
+
+    if (!attached ||
+        !hasSize ||
+        lastPosition == null ||
+        _SceneCounter.current - _lastMeasuredScene > 1) {
+      return null;
+    }
+
+    final (:origin, :position) = _computeLayoutPosition(this);
+
+    return identical(origin, _lastOrigin) ? position - lastPosition : null;
   }
 
   /// Starts travelling from where layout had this child in the previous
@@ -2004,6 +2024,15 @@ class RenderMotion extends RenderProxyBox {
 
   @override
   bool hitTest(BoxHitTestResult result, {required Offset position}) {
+    final edge = _listEdge;
+
+    return edge == null
+        ? _hitTestShown(result, position: position)
+        : edge.hitTest(result, this, position: position);
+  }
+
+  /// Hits the child where this motion shows it.
+  bool _hitTestShown(BoxHitTestResult result, {required Offset position}) {
     if (_shownAs is _Hidden) {
       return false;
     }

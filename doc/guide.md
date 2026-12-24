@@ -410,7 +410,9 @@ and does not show through a page opened above its own.
 ## MotionDefaults
 
 Sets the `spec`, the `path` and the `transitionOnUserGestures` of the motions
-below it that do not set their own, in the whole app or a part of it:
+below it that do not set their own, in the whole app or a part of it. With
+`respectReducedMotion: false`, they ignore the system setting that turns
+animations off:
 
 ```dart
 MotionDefaults(
@@ -513,6 +515,11 @@ nor an elevation is animated.
   are stacked over what `builder` returns and would not scroll otherwise.
 - In a reversed list, an item leaving a `LazyMotionPresence` slides towards
   its trailing edge while it fades instead of staying still.
+- An item of a lazy list on its way can be tapped where it is painted as long as
+  another `Motion` of the list is laid out there: not in the empty space after the
+  last item.
+- A child of `MotionPresence` that is fading out cannot be used elsewhere with
+  its `GlobalKey` until it is gone. Moving it to another parent in one go works.
 - A child of `MotionPresence` is wrapped by its transition before it reaches
   `builder`, so it cannot be an `Expanded` or a `Positioned`.
 - A motion that changes parent, or takes over a tag, is painted above the

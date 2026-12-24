@@ -65,7 +65,9 @@ class MotionReorder<T extends Object> extends StatefulWidget {
   /// Called with the id of the dragged item when it is let go of, whether it
   /// has moved or not: the time to save the new order.
   ///
-  /// A drag ends with either this or [onDragCancel].
+  /// A drag ends with either this or [onDragCancel]. When this widget is
+  /// removed during a drag, it is this one, once the frame is over: check that
+  /// your state is still `mounted` before calling `setState`.
   final ValueChanged<T>? onDragEnd;
 
   /// Called with the id of the dragged item when its drag is canceled: the
@@ -217,8 +219,7 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
   void dispose() {
     SemanticsBinding.instance.removeSemanticsEnabledListener(_refreshSemantics);
     HardwareKeyboard.instance.removeHandler(_onKey);
-    _drag?.dispose();
-    _drag = null;
+    _abandonDrag();
 
     for (final lift in [..._lifts]) {
       lift.dispose();
@@ -226,6 +227,26 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
 
     _scroller.dispose();
     super.dispose();
+  }
+
+  /// Ends the drag under way, if any: this widget is being removed.
+  void _abandonDrag() {
+    final drag = _drag;
+
+    if (drag == null) {
+      return;
+    }
+
+    _drag = null;
+    drag.dispose();
+    // It was already told about a canceled drag.
+    final onDragEnd = _isCanceling ? null : widget.onDragEnd;
+
+    // The tree cannot change while widgets are removed from it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      drag.motion._drop(Offset.zero);
+      onDragEnd?.call(drag.id as T);
+    });
   }
 
   void _add(_MotionDragHandleState handle) {
@@ -489,6 +510,7 @@ class _MotionReorderState<T extends Object> extends State<MotionReorder<T>>
             ? Duration.zero
             : style.duration,
         value: from,
+        animationBehavior: AnimationBehavior.preserve,
       ),
       onDisposed: _lifts.remove,
     );

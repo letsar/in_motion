@@ -170,7 +170,7 @@ Motion(
 
 | Widget | What it does for the motions below it |
 | --- | --- |
-| `MotionDefaults` | Sets their default `spec`, `path` and back gesture behavior. |
+| `MotionDefaults` | Sets their default `spec`, `path` and back gesture behavior, and whether they respect reduced motion. |
 | `MotionMode` | Turns them on or off. |
 | `MotionScope` | Keeps their tags apart from the rest of the app. |
 

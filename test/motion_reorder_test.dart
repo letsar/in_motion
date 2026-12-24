@@ -934,4 +934,39 @@ void main() {
       [1, 5, 4],
     ]);
   });
+
+  for (final isCanceled in [false, true]) {
+    testWidgets('a drag whose MotionReorder is removed ends once, '
+        'canceled: $isCanceled', (tester) async {
+      final log = <String>[];
+      Widget reorder() => _app(
+        MotionReorder<int>(
+          onMove: (id, targetId) {},
+          onDragStart: (id) => log.add('start $id'),
+          onDragEnd: (id) => log.add('end $id'),
+          onDragCancel: (id) => log.add('cancel $id'),
+          child: const Motion(
+            child: MotionDragHandle(
+              id: 0,
+              child: SizedBox.square(key: ValueKey('box 0'), dimension: 100),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(reorder());
+      final gesture = await _grab(tester, 0);
+      await gesture.moveBy(const Offset(0, 30));
+      await tester.pump(_frame);
+
+      if (isCanceled) {
+        MotionReorder.cancel(tester.element(_box(0)));
+      }
+
+      await tester.pumpWidget(_app(const SizedBox()));
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(log, ['start 0', if (isCanceled) 'cancel 0' else 'end 0']);
+    });
+  }
 }

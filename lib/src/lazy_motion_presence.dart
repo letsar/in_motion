@@ -100,15 +100,24 @@ class LazyMotionPresence<T> extends StatefulWidget {
 }
 
 class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
-    with TickerProviderStateMixin {
+    with TickerProviderStateMixin, _PresenceTransitions {
   /// The items in display order, the leaving ones included.
   List<_ListEntry<T>> _entries = [];
   Map<Object, int>? _indexById;
 
   @override
-  void initState() {
-    super.initState();
+  Duration get _enterDuration => widget.duration;
 
+  @override
+  Duration? get _exitDuration => widget.reverseDuration;
+
+  @override
+  Iterable<AnimationController> get _controllers {
+    return _entries.map((entry) => entry.controller).nonNulls;
+  }
+
+  @override
+  void _addInitial() {
     for (final item in widget.items) {
       final entry = _ListEntry<T>(widget.idOf(item), item);
       _entries.add(entry);
@@ -119,22 +128,6 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
     }
 
     assert(_debugIdsAreUnique());
-  }
-
-  // Transitions are decoration: with animations turned off in the system
-  // settings, items come and go at once.
-  bool _reducesMotion = false;
-
-  Duration get _duration => _reducesMotion ? Duration.zero : widget.duration;
-
-  Duration? get _reverseDuration {
-    return _reducesMotion ? Duration.zero : widget.reverseDuration;
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    _reducesMotion = MotionDefaults._reducesMotion(context);
   }
 
   /// Whether the items built in this frame come from a change of the list
@@ -217,10 +210,9 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
     _entries = next;
     _indexById = null;
 
+    _updateDurations();
+
     for (final entry in _entries) {
-      entry.controller
-        ?..duration = _duration
-        ..reverseDuration = _reverseDuration;
       entry.curved
         ?..curve = widget.curve
         ..reverseCurve = widget.reverseCurve;
@@ -241,12 +233,7 @@ class _LazyMotionPresenceState<T> extends State<LazyMotionPresence<T>>
       return existing;
     }
 
-    final controller = AnimationController(
-      vsync: this,
-      duration: _duration,
-      reverseDuration: _reverseDuration,
-      value: value,
-    );
+    final controller = _createController(value: value);
     entry
       ..controller = controller
       ..curved = CurvedAnimation(
