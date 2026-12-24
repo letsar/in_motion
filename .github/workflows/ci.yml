@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stable:
+    name: Latest stable Flutter
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed .
+      - name: Check that the package uses neither Material nor Cupertino
+        run: "! grep -rnE 'package:(flutter/(material|cupertino)|material_ui|cupertino_ui)' lib"
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter pub publish --dry-run
+
+  minimum:
+    name: Minimum Flutter (3.44)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          # The one in the pubspec.
+          flutter-version: 3.44.0
+          cache: true
+      # The example needs a newer Dart.
+      - run: flutter pub get --no-example
+      - run: flutter analyze --no-pub lib test
+      - run: flutter test --no-pub
