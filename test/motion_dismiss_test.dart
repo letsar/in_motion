@@ -546,6 +546,65 @@ void main() {
     expect(harness.observer.gestures, 0);
   });
 
+  for (final route in _routes.keys) {
+    for (final (opaque, isRemoved) in [
+      (true, false),
+      (false, false),
+      (false, true),
+    ]) {
+      testWidgets('$route route: a page covered by another one during a pull '
+          'is whole again, opaque: $opaque, element removed: $isRemoved', (
+        tester,
+      ) async {
+        final harness = _Harness(tester);
+        final isThere = ValueNotifier(true);
+        addTearDown(isThere.dispose);
+        final context = GlobalKey();
+        await harness.open(
+          route: route,
+          page: (_) => ValueListenableBuilder(
+            key: context,
+            valueListenable: isThere,
+            builder: (context, value, _) =>
+                value ? _red(_photo, handle: true) : const SizedBox(),
+          ),
+        );
+        final page = found(ModalRoute.of(found(context.currentContext)));
+        final gesture = await tester.startGesture(_photo.center);
+        await harness.pull(gesture, const Offset(0, 200));
+        expect(page.animation?.value, lessThan(0.95));
+
+        harness.navigator.state.push(
+          PageRouteBuilder<void>(
+            opaque: opaque,
+            pageBuilder: (context, _, _) => const SizedBox(),
+          ),
+        );
+        await tester.pumpAndSettle();
+        isThere.value = !isRemoved;
+        await tester.pumpAndSettle();
+        await gesture.up();
+        await tester.pumpAndSettle();
+        expect(page.animation?.isCompleted, isTrue);
+        expect(harness.observer.gestures, 0);
+
+        harness.navigator.state.pop();
+        isThere.value = true;
+        await tester.pumpAndSettle();
+        expect(await harness.area(), _photo);
+
+        // It can be pulled again.
+        final again = await tester.startGesture(_photo.center);
+        await harness.pull(again, const Offset(0, 250));
+        await again.up();
+        await tester.pumpAndSettle();
+        expect(harness.isOpen, isFalse);
+        expect(await harness.area(), _tile);
+        expect(harness.observer.gestures, 0);
+      });
+    }
+  }
+
   testWidgets('an element removed under the finger ends the gesture', (
     tester,
   ) async {
